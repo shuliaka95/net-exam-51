@@ -61,7 +61,10 @@ function report(){
  let a=answers[i],n=q.ids[0],blank=String(a).trim()===''
  let r=q.choices?{ok:a===0}:blank?{ok:false}:numeric[n]?numbersOnly(n,a):reviews[i]
  if(!r)pending++
- if(n===2&&r?.ai)r=hubReview(a,r)
+ if(r?.ai&&r.revision!==5){
+   const semantic=r.semantic||r.found||[]
+   r=reviews[i]={...assess(n,a,semantic),semantic,revision:5}
+ }
  let pts=credit(r)
  score+=pts
  if(r?.ok&&q.choices)choiceScore++
@@ -69,7 +72,7 @@ function report(){
  return '<section class="panel"><small>'+(i+1)+' / 15 · '+label+'</small><h3>'+esc(q.title)+'</h3><p>Твой ответ — '+esc((q.choices?q.choices[a]:a)||'пропуск')+'</p>'+
  (r?.summary?'<p style="color:var(--lime)">'+esc(r.summary)+'</p>':'')+
  (r?.found?.length&&!r.summary&&!r.issue?'<b>Что удалось передать</b><ul>'+r.found.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
- (r?.missing?.length?'<b class="warn">Что добавить к ответу</b><ul>'+r.missing.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
+ (r?.missing?.length&&!r.issue?'<b class="warn">Что добавить к ответу</b><ul>'+r.missing.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
  (r?.issue?'<p class="warn">'+esc(r.issue)+'</p>':'')+
  '<aside><b>'+(q.choices?esc(q.choices[0]):'Как ответить на зачёте')+'</b><p>'+esc(q.sample)+'</p></aside>'+
  (!q.choices?(!r?.ok&&!r?.summary?'<p>'+tips[n]+'</p>':'')+'<button class="pill" onclick="revise('+i+',this)">Улучшить ответ</button>':'')+'<div class="chips">'+chips(q.ids)+'</div></section>'
@@ -77,7 +80,7 @@ function report(){
  storePaper(score)
  $('#paper').innerHTML='<a class="back" href="#exam">← К вариантам</a><h2>Вариант '+(versionNo+1)+' · '+pointsText(score)+' / '+(15-pending)+'</h2><p>Верных ответов с выбором — '+choiceScore+' из 8. Баллы за письменные ответы — '+pointsText(score-choiceScore)+' из '+(7-pending)+'. '+(pending?'Ожидают смысловой проверки — '+pending+'. Они пока не входят в оценку.':'')+'</p>'+
  (pending?`<aside><b>Смысловая проверка · MiniLM</b><p>Бесплатно, без регистрации. При первом запуске браузер загрузит модель с Hugging Face и файлы для её работы (около 145 МБ). Ответы останутся на этом устройстве.</p><button id="aiStart" class="btn primary" onclick="runReview()">Проверить нейросетью</button> <button id="cancelReview" class="pill" hidden onclick="stopReview();report()">Отменить</button><p role="status" id="aiStatus"></p></aside>`:'')+
- '<p>В письменных ответах каждый раскрытый тезис даёт долю балла. При противоречии или ошибке в расчёте балл не начисляется. Оценка ориентировочная. Модель сравнивает смысл с опорными тезисами и может не заметить отрицание или перепутанные роли. Числа и порядок в расчётах проверяются отдельно. Образцы и советы составлены заранее.</p><button class="pill" onclick="if(confirm(\'Заменить ответы этого варианта новой попыткой?\')){stopReview();openExam(versionNo,true);storePaper();examPage()}">Пройти заново</button>'+html
+ '<p>В письменных ответах каждый раскрытый тезис даёт долю балла. При противоречии или ошибке в расчёте балл не начисляется. Оценка ориентировочная. Проверка сочетает сравнение смысла с проверкой фактов, ролей и порядка. Возможны ошибки, особенно в нестандартных формулировках. Числа и порядок в расчётах проверяются отдельно. Образцы и советы составлены заранее.</p><button class="pill" onclick="if(confirm(\'Заменить ответы этого варианта новой попыткой?\')){stopReview();openExam(versionNo,true);storePaper();examPage()}">Пройти заново</button>'+html
  scrollTo(0,0)
 }
 
