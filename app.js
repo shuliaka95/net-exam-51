@@ -31,7 +31,7 @@ function resetSearch(){term='';section=-1;filter='all'}
 function explain(q){let r=q.ref;return '<p>'+esc(q.test[4])+'</p>'+(r?'<a class="ref" target="_blank" rel="noopener" href="'+(typeof r==='number'?'https://www.rfc-editor.org/rfc/rfc'+r+'.html':r)+'">'+(typeof r==='number'?'RFC '+r:q.n===6?'Fluke Networks':'Cisco')+' ↗</a>':'')}
 function lesson(n){let q=data[n-1];state.last=n;save();let ids=games.flatMap((g,i)=>g[2].includes(n)?[i]:[])
 return `<article><a class="back" href="#learn">← К списку вопросов</a><small>ВОПРОС ${num(n)} / 51　 ${q.must?'<span>★ ОБЯЗАТЕЛЬНЫЙ</span>':''}</small><h2>${esc(q.title)}</h2>
-<aside><b>${notes.includes(n)?'Уточнение к конспекту':'Что запомнить'}</b>${explain(q)}</aside>
+<aside><b>${notes.includes(n)?'Уточнение к конспекту':'Что запомнить'}</b>${q.quote?"<blockquote>В конспекте — «"+esc(q.quote)+"»</blockquote>":""}${explain(q)}</aside>
 <h3>Ответ из конспекта</h3>${q.body.map(t=>'<p>'+esc(t)+'</p>').join('')}
 ${q.pic?'<figure><a href="'+q.pic+'" target="_blank"><img src="'+q.pic+'" alt="'+q.alt+'"></a><figcaption>'+q.alt+' · Нажми, чтобы увеличить</figcaption></figure>':''}
 <div class="panel"><small>САМОПРОВЕРКА</small><div id="task"></div></div>
