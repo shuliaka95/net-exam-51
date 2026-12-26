@@ -64,3 +64,32 @@ textarea{width:100%;resize:vertical;font:inherit;color:white}.warn{color:#ffb5a2
 .modes{margin:22px 0 8px;gap:6px}
 .reading{font-size:18px;line-height:1.8;color:#d8d8e2;overflow-wrap:anywhere}
 @media(max-width:600px){.reading{font-size:17px}.modes .pill{font-size:13px;padding:10px 8px;flex:auto}}
+.changes{margin:18px 0}
+.changes>div{border-top:1px solid var(--line);margin:14px 0;padding-top:14px}
+.changes p{margin:10px 0;color:#d0cfdf}
+.changes b{font-weight:600;color:#c0e8ac}
+.photolab{max-width:660px}
+#photoBoard{scroll-margin:12px}
+.pichead{display:flex;align-items:center;justify-content:space-between}
+#photoBoard progress{width:100%;height:7px;accent-color:var(--lime)}
+#photoBoard h3{margin:8px 0 16px}
+.findGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.snap{display:flex;flex-direction:column;align-items:stretch;background:var(--panel);border-radius:14px;overflow:hidden;text-align:center}
+.photoPick.btn{background:#f8f8fa;border:3px solid transparent;padding:0;cursor:zoom-in;border-radius:12px;overflow:hidden}
+.photoPick img{width:100%;height:clamp(185px,32vh,340px);object-fit:contain}
+.findGrid .photoPick{cursor:pointer}
+.findGrid img{height:clamp(110px,18vh,212px)}
+.snap .magnify{padding:9px;font-size:13px;background:transparent;color:var(--sub)}
+.snap b{padding:0 6px 12px;font-size:14px}
+#aid{margin:12px 0}
+#aid .btn{font-size:14px;padding:10px 12px}
+#aid p{margin:0;font-size:15px}
+#picAnswers:empty{display:none}
+#photoBoard .right{border-color:var(--lime);outline:2px solid #78ab4f;outline-offset:-4px}
+#photoBoard .bad{border-color:#ff9393;outline:2px solid #ec7388;outline-offset:-4px}
+#picResult .tiny{color:var(--sub);margin:14px 0;overflow-wrap:anywhere}
+#picResult aside{margin:14px 0}
+#zoom{border:1px solid var(--line);border-radius:16px;background:#151620;padding:10px;max-width:97vw}
+#zoom::backdrop{background:#000c}
+#zoom img{display:block;max-height:80dvh;max-width:90vw;object-fit:contain}
+#zoom form{text-align:right;margin-bottom:8px}
