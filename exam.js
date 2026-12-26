@@ -27,36 +27,15 @@ function paper(v){
  let b=prompts.slice(v*7,v*7+7)
  return a.flatMap((x,i)=>b[i]?[x,b[i]]:[x])
 }
-function evaluateText(q,raw){
- let s=raw.toLowerCase().replaceAll('ё','е').replace(/(\d),(\d)/g,'$1.$2').replaceAll('мас-адрес','mac-адрес').replaceAll('мак','mac')
- if(q.ids[0]===8)s=s.replace(/wi[- ]?fi *6e?/gi,'')
- let marks=q.keys.map(([name,pattern])=>{
- let idx=pattern.split('/').map(x=>s.search(new RegExp(x[0]==='#'?'(?<![0-9])'+x.slice(1)+'(?![0-9])':x[0]==='~'?'\\b'+x.slice(1)+'\\b':x))).filter(x=>x>=0)
- return {name,index:idx.length?Math.min(...idx):-1}
- })
- let n=q.ids[0],issue=''
- if([21,39,31,38,4,8,47,34].includes(n)&&marks.filter(m=>n!==38||/^\d/.test(m.name)).some((m,i,a)=>i&&m.index>=0&&m.index<a[i-1].index))issue='Проверь порядок элементов в ответе.'
- const conflicts={2:/физич.{0,12}шин|логич.{0,12}звезд/,17:/больш.{0,10}mac|максим/,26:/увелич/,35:/udp/,46:/ftps.{0,8}ssh|sftp.{0,8}tls/,44:/http.?2.{0,10}(quic|udp)|http.?3.{0,10}tcp/,14:/cd.{0,10}предот|ca.{0,10}обнаруж/,27:/ospf.{0,15}прям/,42:/submission.{0,10}25\b/}
- if(conflicts[n]?.test(s)||/\bне\s+(?:tcp|udp|ssh|tls)/.test(s))issue='В ответе возможно противоречие. Сравни роли и значения с образцом.'
- if([21,39,31].includes(n)){
- let nums=(s.replace(/(?:\d+\.){3}(\d+)/g,' $1 ').match(/\d+/g)||[]).map(Number)
- if(nums.length!==q.keys.length&&!/[а-я]/u.test(s))issue='Укажи запрошенные числа по порядку.'
- }
- if(n===40&&/^(?:3[ ,;]+1|3 кадра.*1 кадр)/.test(s)===false&&/1.{0,8}3/.test(s))issue='Для Go-Back-N повторов больше, чем для Selective Repeat.'
- if(n===17&&/миним.{0,12}mac|меньш.{0,12}mac|mac.{0,18}(меньш|миним)/.test(s)===false)issue='Уточни, какой MAC выигрывает при одинаковом приоритете.'
- 
- let missing=marks.filter(m=>m.index<0).map(m=>m.name)
- return {ok:!missing.length&&!issue,missing,issue,found:marks.filter(m=>m.index>=0).map(m=>m.name)}
-}
 let versionNo,items,answers,orders,at,examDone
-function examMenu(){return '<article><h2>Итоговый зачёт</h2><p>Три варианта охватывают все 51 вопрос. В каждом 8 заданий с выбором и 7 письменных. Разбор станет доступен после сдачи. Черновики сохраняются на этом устройстве.</p><aside>Письменная проверка ориентировочная. Браузер ищет ключевые понятия, числа и некоторые противоречия. Возможны пропуски и ложные совпадения. Сверь смысл с образцом. Ответы никуда не отправляются.</aside>'+versions.map((v,i)=>'<div class="panel"><h3>Вариант '+(i+1)+'</h3><div class="actions">'+btn('exam/'+i,state.papers?.[i]?.done?'Разбор · '+state.papers[i].score+' / 15':state.papers?.[i]?'Продолжить':'Начать')+'</div></div>').join('')+'</article>'}
+function examMenu(){return '<article><h2>Итоговый зачёт</h2><p>Три варианта охватывают все 51 вопрос. В каждом 8 заданий с выбором и 7 письменных. Разбор станет доступен после сдачи. Черновики сохраняются на этом устройстве.</p><aside>После сдачи можно бесплатно включить смысловую проверку MiniLM. При первом запуске загрузится около 145 МБ. Ответы остаются на устройстве. Задания на числа проверяются сразу.</aside>'+versions.map((v,i)=>'<div class="panel"><h3>Вариант '+(i+1)+'</h3><div class="actions">'+btn('exam/'+i,state.papers?.[i]?.done?'Разбор · '+state.papers[i].score+' из 15 зачтено':state.papers?.[i]?'Продолжить':'Начать')+'</div></div>').join('')+'</article>'}
 function openExam(i,again=false){
  versionNo=i;items=paper(i);state.papers??={}
  if(again)delete state.papers[i]
  let draft=state.papers[i];at=draft?.at||0;answers=draft?.answers||Array(15).fill('');orders=draft?.orders||items.map(()=>shuffle([0,1,2]));examDone=draft?.done||false
  return '<article id="paper"></article>'
 }
-function storePaper(score){state.papers[versionNo]={at,answers,orders,done:examDone,score};save()}
+function storePaper(score){state.papers[versionNo]={reviews:state.papers[versionNo]?.reviews,at,answers,orders,done:examDone,score};save()}
 function examPage(){
  if(examDone)return report()
  let q=items[at]
@@ -69,13 +48,42 @@ function submitExam(){
  report()
 }
 function report(){
- examDone=true;let score=0,choiceScore=0
+ examDone=true;let score=0,choiceScore=0,pending=0
+ const reviews=state.papers[versionNo]?.reviews||{}
  let html=items.map((q,i)=>{
- let a=answers[i],r=q.choices?{ok:a===0}:evaluateText(q,a)
- if(r.ok){score++;if(q.choices)choiceScore++}
- return '<section class="panel"><small>'+(i+1)+' / 15 · '+(r.ok?(q.choices?'ВЕРНО':'ПРИЗНАКИ НАЙДЕНЫ'):'НУЖНО ПОВТОРИТЬ')+'</small><h3>'+esc(q.title)+'</h3><p>Твой ответ — '+esc((q.choices?q.choices[a]:a)||'пропуск')+'</p>'+(q.choices?'':(r.found.length?'<p>Найдено в ответе — '+r.found.join(', ')+'.</p>':'')+(r.missing.length?'<p class="warn">Не распознано — '+r.missing.join(', ')+'.</p>':'')+(r.issue?'<p class="warn">'+r.issue+'</p>':''))+'<aside><b>'+(q.choices?esc(q.choices[0]):'Образец ответа')+'</b><p>'+esc(q.sample)+'</p></aside><div class="chips">'+chips(q.ids)+'</div></section>'
+ let a=answers[i],n=q.ids[0],blank=String(a).trim()===''
+ let r=q.choices?{ok:a===0}:blank?{ok:false}:numeric[n]?numbersOnly(n,a):reviews[i]
+ if(!r)pending++
+ if(r?.ok){score++;if(q.choices)choiceScore++}
+ const label=blank?'ПРОПУСК':!r?'ЖДЁТ ПРОВЕРКИ':r.ok?r.ai?'ПО СМЫСЛУ БЛИЗКО':'ВЕРНО':'СТОИТ УТОЧНИТЬ'
+ return '<section class="panel"><small>'+(i+1)+' / 15 · '+label+'</small><h3>'+esc(q.title)+'</h3><p>Твой ответ — '+esc((q.choices?q.choices[a]:a)||'пропуск')+'</p>'+
+ (r?.found?.length?'<b>Что удалось передать</b><ul>'+r.found.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
+ (r?.missing?.length?'<b class="warn">Какие мысли стоит раскрыть яснее</b><ul>'+r.missing.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
+ (r?.issue?'<p class="warn">'+esc(r.issue)+'</p>':'')+
+ '<aside><b>'+(q.choices?esc(q.choices[0]):'Как ответить на зачёте')+'</b><p>'+esc(q.sample)+'</p></aside>'+
+ (!q.choices?'<p>'+tips[n]+'</p><button class="pill" onclick="revise('+i+',this)">Улучшить ответ</button>':'')+'<div class="chips">'+chips(q.ids)+'</div></section>'
  }).join('')
  storePaper(score)
- $('#paper').innerHTML='<a class="back" href="#exam">← К вариантам</a><h2>Вариант '+(versionNo+1)+' · '+score+' / 15</h2><p>Верных ответов с выбором — '+choiceScore+' из 8. По ключевым понятиям зачтено '+(score-choiceScore)+' из 7 письменных. Это предварительная оценка, сравни формулировки с образцом.</p><button class="pill" onclick="if(confirm(\'Заменить ответы этого варианта новой попыткой?\')){openExam(versionNo,true);storePaper();examPage()}">Пройти заново</button>'+html
+ $('#paper').innerHTML='<a class="back" href="#exam">← К вариантам</a><h2>Вариант '+(versionNo+1)+' · '+score+' / '+(15-pending)+'</h2><p>Верных ответов с выбором — '+choiceScore+' из 8. Зачтено письменных — '+(score-choiceScore)+' из '+(7-pending)+'. '+(pending?'Ожидают смысловой проверки — '+pending+'. Они пока не входят в оценку.':'')+'</p>'+
+ (pending?`<aside><b>Смысловая проверка · MiniLM</b><p>Бесплатно, без регистрации. При первом запуске браузер загрузит модель с Hugging Face и файлы для её работы (около 145 МБ). Ответы останутся на этом устройстве.</p><button id="aiStart" class="btn primary" onclick="runReview()">Проверить нейросетью</button> <button id="cancelReview" class="pill" hidden onclick="stopReview();report()">Отменить</button><p role="status" id="aiStatus"></p></aside>`:'')+
+ '<p>Оценка ориентировочная. Модель сравнивает смысл с опорными тезисами и может не заметить отрицание или перепутанные роли. Числа и порядок в расчётах проверяются отдельно. Образцы и советы составлены заранее.</p><button class="pill" onclick="if(confirm(\'Заменить ответы этого варианта новой попыткой?\')){stopReview();openExam(versionNo,true);storePaper();examPage()}">Пройти заново</button>'+html
  scrollTo(0,0)
+}
+
+function revise(i,button){
+ if($('#aiStart')?.disabled)return
+ const q=items[i],edit=document.createElement('div')
+ edit.innerHTML='<textarea aria-label="Исправленный ответ" rows="5" maxlength="1600"></textarea><div class="actions"><button class="btn primary">Сохранить ответ</button><button class="pill">Отмена</button></div>'
+ const t=edit.querySelector('textarea');t.value=answers[i]
+ button.hidden=true;button.after(edit);t.focus()
+ edit.querySelector('.pill').onclick=()=>{edit.remove();button.hidden=false}
+ edit.querySelector('.primary').onclick=()=>{
+ if(!t.value.trim()){t.focus();return}
+ stopReview()
+ answers[i]=t.value.trim()
+ let d=state.papers[versionNo];if(d.reviews)delete d.reviews[i]
+ report()
+ if(!numeric[q.ids[0]]&&d.reviews)runReview()
+ else document.querySelectorAll('#paper section')[i].scrollIntoView()
+ }
 }
