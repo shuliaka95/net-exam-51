@@ -1,0 +1,2107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="bauhaus">
+  <title>Обжим коннектора RJ-45 — Интерактивный тренажёр</title>
+  
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Bauhaus) */
+      --background: #f5f0e8;
+      --surface-container-low: #f2ede5;
+      --surface-container: #eee9e0;
+      --surface-container-high: #e8e3da;
+      --surface-paper: #faf8f5;
+
+      /* Ink */
+      --on-surface: #1a1a1a;
+      --on-surface-variant: #4a4a4a;
+
+      /* Lines */
+      --outline: #1a1a1a;
+      --outline-variant: #d0cbc3;
+
+      /* Accents */
+      --primary: #1a1a1a;
+      --on-primary: #ffffff;
+      --primary-container: #ffcc00;
+      --on-primary-container: #1a1a1a;
+      --secondary: #e63b2e;
+      --tertiary: #0055ff;
+      --on-tertiary: #ffffff;
+      --error: #cc0000;
+      --on-error: #ffffff;
+
+      /* Semantic */
+      --positive: #15803d;
+      --on-positive: #ffffff;
+      --positive-bg: #dcfce7;
+      --warning: #b45309;
+      --warning-bg: #fef3c7;
+      --error-bg: #fee2e2;
+      --focus: #0055ff;
+
+      /* Wire & Connector Palette */
+      --wire-white: #faf8f5;
+      --wire-orange: #f97316;
+      --wire-green: #16a34a;
+      --wire-blue: #2563eb;
+      --wire-brown: #854d0e;
+      --wire-gold: #eab308;
+      --wire-gold-dark: #a16207;
+      --wire-jacket: #6b7280;
+      --wire-jacket-dark: #374151;
+
+      /* Fonts (Cyrillic-safe Inter + Space Grotesk + IBM Plex Mono) */
+      --font-headline: 'Inter', 'Space Grotesk', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'IBM Plex Mono', 'Space Grotesk', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --border-thick: 3px solid var(--outline);
+      --border-medium: 2px solid var(--outline);
+      --offset-shadow: 5px 5px 0 var(--outline);
+      --offset-shadow-sm: 3px 3px 0 var(--outline);
+      --rule-heavy: 6px solid var(--outline);
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.85rem, 1.35rem + 2vw, 3rem);
+      --headline-size: clamp(1.25rem, 1.05rem + 0.65vw, 1.625rem);
+      --subhead-size: clamp(1rem, 0.95rem + 0.25vw, 1.15rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+    button, input, select, textarea { font-family: inherit; }
+
+    /* Focus visibility */
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Masthead / Header */
+    .masthead {
+      border-top: var(--space-sm) solid var(--primary);
+      border-bottom: var(--rule-heavy);
+      padding-top: var(--space-md);
+      padding-bottom: var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: end;
+    }
+    .kicker {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: var(--primary);
+      color: var(--on-primary);
+      padding: var(--space-xs) var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+    .title {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--display-size);
+      line-height: 1.04;
+      letter-spacing: -0.025em;
+      margin: 0 0 var(--space-sm) 0;
+      color: var(--on-surface);
+    }
+    .title mark {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      padding: 0 var(--space-xs);
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--on-surface-variant);
+      max-width: 60ch;
+      font-size: var(--subhead-size);
+    }
+
+    /* Key figures / Telemetry strip in header */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .stat-tile {
+      background: var(--surface-container-low);
+      border: var(--border-thick);
+      box-shadow: var(--offset-shadow-sm);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .stat-tile.is-highlight {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .stat-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+    .stat-tile.is-highlight .stat-label {
+      color: var(--on-primary-container);
+    }
+    .stat-value {
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: 1.25rem;
+      font-variant-numeric: tabular-nums;
+      margin-top: var(--space-xs);
+      display: block;
+      line-height: 1.2;
+    }
+
+    /* Control toolbar */
+    .controls-bar {
+      background: var(--surface-container-low);
+      border: var(--border-thick);
+      box-shadow: var(--offset-shadow);
+      padding: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: end;
+      justify-content: space-between;
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .control-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--on-surface-variant);
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    /* Bauhaus Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow-sm);
+      background: var(--surface-paper);
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: transform var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+      user-select: none;
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--primary);
+      color: var(--on-primary);
+      transform: translate(-1px, -1px);
+      box-shadow: var(--offset-shadow);
+    }
+    .btn:active:not(:disabled) {
+      transform: translate(3px, 3px);
+      box-shadow: none;
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .btn-primary {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-blue {
+      background: var(--tertiary);
+      color: var(--on-tertiary);
+    }
+    .btn-blue:hover:not(:disabled) {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-tab.is-active:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      transform: none;
+      box-shadow: var(--offset-shadow-sm);
+    }
+
+    /* Main Asymmetric Workbench */
+    .workbench {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .panel {
+      background: var(--surface-container-low);
+      border: var(--border-thick);
+      box-shadow: var(--offset-shadow);
+      padding: var(--space-lg);
+      container-type: inline-size;
+    }
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      border-bottom: var(--border-thick);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .panel-title {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--headline-size);
+      line-height: 1.1;
+      margin: 0;
+    }
+    .panel-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      background: var(--primary);
+      color: var(--on-primary);
+      padding: 2px var(--space-sm);
+    }
+    .panel-tag.is-blue {
+      background: var(--tertiary);
+      color: var(--on-tertiary);
+    }
+    .panel-tag.is-yellow {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border: var(--border-medium);
+    }
+    .helper-text {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-md) 0;
+    }
+
+    /* Wire Tray */
+    .wire-tray {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-sm);
+      min-height: 360px;
+      padding: var(--space-sm);
+      background: var(--surface-container);
+      border: var(--border-medium);
+    }
+    .wire-tray.is-drag-over {
+      background: var(--primary-container);
+    }
+    .tray-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      padding: var(--space-lg);
+      gap: var(--space-sm);
+      color: var(--on-surface-variant);
+      font-size: 0.9375rem;
+    }
+
+    /* Draggable Wire Card */
+    .wire-chip {
+      display: grid;
+      grid-template-columns: 64px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 46px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-paper);
+      border: var(--border-medium);
+      box-shadow: var(--offset-shadow-sm);
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      transition: transform var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+    .wire-chip:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: var(--offset-shadow);
+    }
+    .wire-chip.is-selected {
+      background: var(--primary-container);
+      transform: translate(-2px, -2px);
+      box-shadow: var(--offset-shadow);
+    }
+    .wire-chip.is-dragging {
+      opacity: 0.45;
+      cursor: grabbing;
+    }
+    .wire-swatch {
+      height: 22px;
+      border: var(--border-medium);
+      border-radius: var(--rounded);
+      position: relative;
+      overflow: hidden;
+    }
+    .wire-name {
+      font-weight: 600;
+      font-size: 0.9375rem;
+      line-height: 1.2;
+      color: var(--on-surface);
+    }
+    .wire-code {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      padding: 2px var(--space-xs);
+      border: var(--border-medium);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+    }
+
+    /* Wire stripe patterns (pure CSS variables) */
+    .swatch-wo {
+      background: repeating-linear-gradient(
+        135deg,
+        var(--wire-white) 0 7px,
+        var(--wire-orange) 7px 14px
+      );
+    }
+    .swatch-o { background: var(--wire-orange); }
+    .swatch-wg {
+      background: repeating-linear-gradient(
+        135deg,
+        var(--wire-white) 0 7px,
+        var(--wire-green) 7px 14px
+      );
+    }
+    .swatch-b { background: var(--wire-blue); }
+    .swatch-wb {
+      background: repeating-linear-gradient(
+        135deg,
+        var(--wire-white) 0 7px,
+        var(--wire-blue) 7px 14px
+      );
+    }
+    .swatch-g { background: var(--wire-green); }
+    .swatch-wbr {
+      background: repeating-linear-gradient(
+        135deg,
+        var(--wire-white) 0 7px,
+        var(--wire-brown) 7px 14px
+      );
+    }
+    .swatch-br { background: var(--wire-brown); }
+
+    /* RJ-45 Connector Workbench Stage */
+    .connector-stage {
+      background: var(--surface-paper);
+      border: var(--border-thick);
+      padding: var(--space-md);
+      position: relative;
+    }
+    .orientation-note {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      border-bottom: 2px solid var(--outline-variant);
+      padding-bottom: var(--space-xs);
+      margin-bottom: var(--space-md);
+    }
+
+    /* Combined SVG + Interactive Pin Slots */
+    .rj45-shell {
+      position: relative;
+      width: 100%;
+      max-width: 620px;
+      margin: 0 auto;
+    }
+    .rj45-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* Interactive 8-pin Drop Row overlaid/aligned cleanly under pins */
+    .pin-slots-grid {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: var(--space-sm);
+    }
+    .pin-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 112px;
+      padding: var(--space-xs) 2px;
+      background: var(--surface-container-low);
+      border: var(--border-medium);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      position: relative;
+      touch-action: none;
+      transition: transform var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .pin-slot:hover {
+      background: var(--surface-container-high);
+      transform: translateY(-2px);
+    }
+    .pin-slot.is-drag-over {
+      background: var(--primary-container);
+      box-shadow: var(--offset-shadow-sm);
+      transform: translateY(-3px);
+    }
+    .pin-slot.is-selected {
+      background: var(--primary-container);
+      box-shadow: var(--offset-shadow-sm);
+    }
+    .pin-slot.is-correct {
+      background: var(--positive-bg);
+      box-shadow: inset 0 0 0 2px var(--positive);
+    }
+    .pin-slot.is-wrong {
+      background: var(--error-bg);
+      box-shadow: inset 0 0 0 2px var(--error);
+    }
+    .pin-slot.is-bonus-lit {
+      background: var(--primary-container);
+      box-shadow: 0 0 0 3px var(--outline);
+    }
+    .pin-slot.is-bonus-dim {
+      opacity: 0.45;
+    }
+
+    .pin-num {
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: 0.875rem;
+      line-height: 1;
+      padding: 2px 6px;
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .pin-slot.is-bonus-lit .pin-num {
+      background: var(--tertiary);
+      color: var(--on-tertiary);
+    }
+    .pin-wire-bar {
+      width: 24px;
+      height: 44px;
+      border: var(--border-medium);
+      border-radius: var(--rounded);
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pin-wire-bar.is-empty {
+      border-style: dashed;
+      border-color: var(--on-surface-variant);
+      background: transparent;
+    }
+    .pin-code {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 700;
+      line-height: 1.1;
+      text-align: center;
+      color: var(--on-surface);
+      min-height: 1em;
+    }
+    .pin-hint {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      text-align: center;
+      line-height: 1.1;
+    }
+    .pin-role-badge {
+      position: absolute;
+      top: -10px;
+      right: -4px;
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      font-weight: 700;
+      background: var(--tertiary);
+      color: var(--on-tertiary);
+      padding: 1px 4px;
+      border: 2px solid var(--outline);
+      z-index: 2;
+    }
+
+    @container (max-width: 520px) {
+      .pin-slots-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    /* Action & Feedback Area */
+    .connector-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+      align-items: center;
+    }
+
+    .feedback-box {
+      margin-top: var(--space-md);
+      border: var(--border-thick);
+      padding: var(--space-md);
+      background: var(--surface-container-low);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .feedback-box.is-success {
+      background: var(--positive-bg);
+      border-color: var(--outline);
+    }
+    .feedback-box.is-partial {
+      background: var(--warning-bg);
+    }
+    .feedback-box.is-error {
+      background: var(--error-bg);
+    }
+    .feedback-title {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: 1.0625rem;
+      margin: 0;
+    }
+    .feedback-body {
+      margin: 0;
+      font-size: 0.9375rem;
+    }
+
+    /* Crimp Animation */
+    .rj45-svg.is-crimping .gold-pin-group {
+      transform: translateY(5px);
+      transition: transform var(--dur-short) var(--ease-out);
+    }
+    .gold-pin-group {
+      transition: transform var(--dur-short) var(--ease-out);
+    }
+
+    /* Floating Touch Drag Ghost */
+    .drag-ghost {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.95;
+      transform: translate(-50%, -50%) scale(1.03);
+      box-shadow: var(--offset-shadow);
+    }
+
+    /* Bonus Challenge Section (One-accent Bauhaus section opening: blue) */
+    .section-open {
+      --accent: var(--tertiary);
+      border-top: var(--space-sm) solid var(--accent);
+      padding-top: var(--space-lg);
+      margin-top: var(--space-sm);
+    }
+    .section-open.is-red { --accent: var(--secondary); }
+    .section-open.is-black { --accent: var(--primary); }
+
+    .bonus-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .bonus-pins-picker {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: var(--space-xs);
+      margin: var(--space-md) 0;
+    }
+    .bonus-pin-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-height: 54px;
+      padding: var(--space-xs);
+      background: var(--surface-paper);
+      border: var(--border-thick);
+      box-shadow: var(--offset-shadow-sm);
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: transform var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .bonus-pin-btn:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: var(--offset-shadow);
+    }
+    .bonus-pin-btn.is-picked {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      transform: translate(-2px, -2px);
+      box-shadow: var(--offset-shadow);
+    }
+    .bonus-pin-sub {
+      font-size: 0.6875rem;
+      font-weight: 600;
+      color: var(--on-surface-variant);
+    }
+
+    .callout-card {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border: var(--border-thick);
+      box-shadow: var(--offset-shadow);
+      padding: var(--space-lg);
+    }
+    .callout-card h3 {
+      margin: 0 0 var(--space-sm) 0;
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: 1.15rem;
+    }
+    .callout-card ul {
+      margin: 0;
+      padding-left: 1.25rem;
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Reference Table Section */
+    .ref-table-wrap {
+      overflow-x: auto;
+      border: var(--border-thick);
+      background: var(--surface-paper);
+      box-shadow: var(--offset-shadow);
+    }
+    table.ref-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9375rem;
+    }
+    .ref-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      text-align: left;
+      background: var(--surface-container-high);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--border-thick);
+    }
+    .ref-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+      vertical-align: middle;
+    }
+    .ref-table tr.is-100m-row {
+      background: var(--surface-container-low);
+    }
+    .ref-swatch-inline {
+      display: inline-block;
+      width: 22px;
+      height: 14px;
+      border: 2px solid var(--outline);
+      vertical-align: middle;
+      margin-right: var(--space-xs);
+    }
+    .mono-num {
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .badge-100m {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border: 2px solid var(--outline);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .badge-1g {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border: 2px solid var(--outline-variant);
+      color: var(--on-surface-variant);
+    }
+
+    /* Footer */
+    .source-footer {
+      border-top: var(--rule-heavy);
+      padding-top: var(--space-md);
+      padding-bottom: var(--space-xl);
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 960px) {
+      .masthead {
+        grid-template-columns: 1fr;
+      }
+      .workbench {
+        grid-template-columns: 1fr;
+      }
+      .bonus-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-md);
+      }
+      .stats-strip {
+        grid-template-columns: 1fr;
+      }
+      .pin-slots-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .bonus-pins-picker {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .wire-tray {
+        min-height: 180px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+<script>window.notebookAppApi={getAppState:()=>JSON.parse(localStorage.getItem('lab1')),setAppState:v=>localStorage.setItem('lab1',JSON.stringify(v))}</script><link rel="stylesheet" href="lab.css"></head>
+<body>
+  <div class="page-grid">
+    <!-- Header -->
+    <header class="masthead">
+      <div>
+        <span class="kicker">Тренажёр физического уровня · TIA/EIA-568</span>
+        <h1 class="title">Обжим коннектора <mark>RJ-45</mark></h1>
+        <p class="subtitle">
+          Перетащите 8 жил витой пары в нужные контакты прозрачного разъёма 8P8C и выполните обжим — так цветовая схема запоминается в разы быстрее зубрёжки.
+        </p>
+      </div>
+      <div class="stats-strip" aria-label="Статистика тренажёра">
+        <div class="stat-tile">
+          <span class="stat-label">Контакты</span>
+          <span class="stat-value" id="stat-placed">0 / 8</span>
+        </div>
+        <div class="stat-tile" id="stat-link-tile">
+          <span class="stat-label">Статус линка</span>
+          <span class="stat-value" id="stat-link">Не обжат</span>
+        </div>
+        <div class="stat-tile is-highlight">
+          <span class="stat-label">Серия без ошибок</span>
+          <span class="stat-value" id="stat-streak">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Controls Toolbar -->
+    <section class="controls-bar" aria-label="Настройки тренажёра">
+      <div class="control-group">
+        <span class="control-label">Стандарт распиновки</span>
+        <div class="btn-row" role="group" aria-label="Выбор стандарта">
+          <button type="button" class="btn btn-tab is-active" id="btn-std-B" onclick="setStandard('T568B')">T568B · Прямой (основной)</button>
+          <button type="button" class="btn btn-tab" id="btn-std-A" onclick="setStandard('T568A')">T568A · Для кроссовера</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">Режим практики</span>
+        <div class="btn-row" role="group" aria-label="Режим подсказок">
+          <button type="button" class="btn btn-tab is-active" id="btn-mode-train" onclick="setMode('training')">Тренировка (подсказки)</button>
+          <button type="button" class="btn btn-tab" id="btn-mode-exam" onclick="setMode('exam')">Экзамен (вслепую)</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">Действия с жилами</span>
+        <div class="btn-row">
+          <button type="button" class="btn" id="btn-shuffle" onclick="shuffleTray()">Перемешать жилы</button>
+          <button type="button" class="btn" id="btn-sound" onclick="toggleSound()">Звук: вкл</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Workbench -->
+    <main class="workbench">
+      <!-- Left: Wire Tray -->
+      <section class="panel" aria-labelledby="tray-heading">
+        <div class="panel-head">
+          <h2 class="panel-title" id="tray-heading">1. Жилы витой пары</h2>
+          <span class="panel-tag" id="tray-count-tag">8 в лотке</span>
+        </div>
+        <p class="helper-text">
+          Перетащите жилу в нужный контакт коннектора (или нажмите на жилу, а затем на контакт № 1–8). Нажатие на уже вставленную жилу позволяет поменять её местами.
+        </p>
+
+        <div class="wire-tray" id="wire-tray" role="list" aria-label="Доступные жилы витой пары"></div>
+      </section>
+
+      <!-- Right: RJ-45 Connector -->
+      <section class="panel" aria-labelledby="connector-heading">
+        <div class="panel-head">
+          <h2 class="panel-title" id="connector-heading">2. Коннектор RJ-45 (8P8C)</h2>
+          <span class="panel-tag is-blue" id="active-std-tag">Стандарт: T568B</span>
+        </div>
+
+        <div class="connector-stage">
+          <div class="orientation-note">
+            <span>Фиксатор от себя (снизу)</span>
+            <span>Контакты 1 → 8 слева направо</span>
+          </div>
+
+          <div class="rj45-shell">
+            <!-- Architectural SVG of Transparent RJ-45 Plug with Dynamic Colored Wires -->
+            <svg class="rj45-svg" id="rj45-svg" viewBox="0 0 600 280" role="img" aria-label="Схема прозрачного коннектора RJ-45 с 8 контактами">
+              <defs>
+                <!-- Wire stripe patterns -->
+                <pattern id="pat-wo" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+                  <rect width="12" height="12" fill="var(--wire-white)"/>
+                  <rect width="6" height="12" fill="var(--wire-orange)"/>
+                </pattern>
+                <pattern id="pat-wg" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+                  <rect width="12" height="12" fill="var(--wire-white)"/>
+                  <rect width="6" height="12" fill="var(--wire-green)"/>
+                </pattern>
+                <pattern id="pat-wb" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+                  <rect width="12" height="12" fill="var(--wire-white)"/>
+                  <rect width="6" height="12" fill="var(--wire-blue)"/>
+                </pattern>
+                <pattern id="pat-wbr" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+                  <rect width="12" height="12" fill="var(--wire-white)"/>
+                  <rect width="6" height="12" fill="var(--wire-brown)"/>
+                </pattern>
+              </defs>
+
+              <!-- Outer UTP Cable Jacket -->
+              <rect x="242" y="216" width="116" height="64" rx="4" fill="var(--wire-jacket)" stroke="var(--outline)" stroke-width="3"/>
+              <text x="300" y="253" text-anchor="middle" font-family="var(--font-label)" font-size="13" font-weight="700" fill="var(--on-primary)">UTP CAT 5e</text>
+
+              <!-- Transparent Polycarbonate Housing -->
+              <path d="M 60 20 L 540 20 L 540 198 L 390 198 L 372 224 L 228 224 L 210 198 L 60 198 Z"
+                    fill="var(--surface-container)" stroke="var(--outline)" stroke-width="4" stroke-linejoin="round"/>
+
+              <!-- Rear Latch Indicator (dashed behind plug) -->
+              <rect x="220" y="2" width="160" height="18" rx="2" fill="var(--surface-container-high)" stroke="var(--outline)" stroke-width="2" stroke-dasharray="6 4"/>
+              <text x="300" y="15" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="700" fill="var(--on-surface-variant)">ФИКСАТОР (С ОБРАТНОЙ СТОРОНЫ)</text>
+
+              <!-- Guide Channels (8 vertical grooves) -->
+              <g id="svg-channels" stroke="var(--outline-variant)" stroke-width="2" fill="var(--surface-paper)">
+                <rect x="86"  y="28" width="42" height="132" rx="2"/>
+                <rect x="142" y="28" width="42" height="132" rx="2"/>
+                <rect x="198" y="28" width="42" height="132" rx="2"/>
+                <rect x="254" y="28" width="42" height="132" rx="2"/>
+                <rect x="310" y="28" width="42" height="132" rx="2"/>
+                <rect x="366" y="28" width="42" height="132" rx="2"/>
+                <rect x="422" y="28" width="42" height="132" rx="2"/>
+                <rect x="478" y="28" width="42" height="132" rx="2"/>
+              </g>
+
+              <!-- Dynamic Placed Wire Paths Container -->
+              <g id="svg-wires-layer"></g>
+
+              <!-- Strain Relief Crimp Bar -->
+              <rect x="216" y="186" width="168" height="22" rx="2" fill="var(--surface-container-high)" stroke="var(--outline)" stroke-width="3"/>
+              <line x1="230" y1="197" x2="370" y2="197" stroke="var(--outline)" stroke-width="2" stroke-dasharray="8 6"/>
+
+              <!-- Gold Contact Pins (1..8) -->
+              <g id="svg-gold-pins" class="gold-pin-group">
+                <rect x="95"  y="20" width="24" height="34" fill="var(--wire-gold)" stroke="var(--outline)" stroke-width="2.5"/>
+                <rect x="151" y="20" width="24" height="34" fill="var(--wire-gold)" stroke="var(--outline)" stroke-width="2.5"/>
+                <rect x="207" y="20" width="24" height="34" fill="var(--wire-gold)" stroke="var(--outline)" stroke-width="2.5"/>
+                <rect x="263" y="20" width="24" height="34" fill="var(--wire-gold)" stroke="var(--outline)" stroke-width="2.5"/>
+                <rect x="319" y="20" width="24" height="34" fill="var(--wire-gold)" stroke="var(--outline)" stroke-width="2.5"/>
+                <rect x="375" y="20" width="24" height="34" fill="var(--wire-gold)" stroke="var(--outline)" stroke-width="2.5"/>
+                <rect x="431" y="20" width="24" height="34" fill="var(--wire-gold)" stroke="var(--outline)" stroke-width="2.5"/>
+                <rect x="487" y="20" width="24" height="34" fill="var(--wire-gold)" stroke="var(--outline)" stroke-width="2.5"/>
+              </g>
+
+              <!-- Bonus 100Mbps Highlight Layer -->
+              <g id="svg-bonus-layer"></g>
+            </svg>
+
+            <!-- Interactive Pin Drop Slots -->
+            <div class="pin-slots-grid" id="pin-slots-grid" aria-label="Контакты 1–8 коннектора RJ-45"></div>
+          </div>
+        </div>
+
+        <!-- Connector Actions -->
+        <div class="connector-actions">
+          <button type="button" class="btn btn-primary" id="btn-crimp" onclick="crimpConnector()">Обжать коннектор</button>
+          <button type="button" class="btn" id="btn-clear" onclick="clearSlots()">Очистить слоты</button>
+          <button type="button" class="btn" id="btn-autofill" onclick="autofillReference()">Показать эталон</button>
+        </div>
+
+        <!-- Inline Diagnostic Feedback -->
+        <div class="feedback-box" id="crimp-feedback" aria-live="polite">
+          <p class="feedback-title" id="feedback-title">Соберите все 8 жил в коннекторе</p>
+          <p class="feedback-body" id="feedback-body">
+            В режиме «Тренировка» под каждым контактом видна цветовая подсказка. Переключитесь на «Экзамен», чтобы проверить память без подсказок.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bonus Challenge Section -->
+    <section class="section-open" aria-labelledby="bonus-heading">
+      <div class="bonus-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="kicker">Бонусный вопрос · 100BASE-TX</span>
+              <h2 class="panel-title" id="bonus-heading">Какие 4 жилы нужны для 100 Мбит/с?</h2>
+            </div>
+            <span class="panel-tag is-yellow" id="bonus-status-tag">Выбрано: 0 / 4</span>
+          </div>
+
+          <p class="helper-text">
+            В Fast Ethernet (100 Мбит/с) используются только 2 из 4 витых пар кабеля — одна на передачу (TX), вторая на приём (RX). Отметьте номера 4 рабочих контактов и проверьте себя.
+          </p>
+
+          <div class="bonus-pins-picker" id="bonus-picker" role="group" aria-label="Выберите 4 контакта для 100 Мбит/с"></div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-blue" id="btn-check-bonus" onclick="checkBonus()">Проверить 4 жилы</button>
+            <button type="button" class="btn" id="btn-reveal-bonus" onclick="revealBonus()">Подсветить 1, 2, 3 и 6</button>
+            <button type="button" class="btn" id="btn-reset-bonus" onclick="resetBonus()">Сбросить выбор</button>
+          </div>
+
+          <div class="feedback-box" id="bonus-feedback" aria-live="polite">
+            <p class="feedback-title" id="bonus-feedback-title">Выберите 4 контакта из 8</p>
+            <p class="feedback-body" id="bonus-feedback-body">
+              Подсказка: в витой паре при 100 Мбит/с задействованы оранжевая и зелёная пары (в зависимости от стандарта A или B они меняются ролями TX/RX).
+            </p>
+          </div>
+        </div>
+
+        <aside class="callout-card" aria-labelledby="why-100m-heading">
+          <h3 id="why-100m-heading">Почему именно 1, 2, 3 и 6 — и при чём тут 1 Гбит/с?</h3>
+          <ul>
+            <li><strong>100 Мбит/с (100BASE-TX):</strong> использует 2 пары — контакты <strong>1 и 2</strong> (передача TX+ / TX−) и контакты <strong>3 и 6</strong> (приём RX+ / RX−).</li>
+            <li><strong>Почему 3 и 6, а не 3 и 4?</strong> Синяя пара занимает центр (<strong>4 и 5</strong>), поэтому зелёная (или оранжевая в T568A) пара «огибает» её по контактам 3 и 6 — это снижает перекрёстные наводки и сохраняет совместимость со старыми 1-парными телефонными розетками RJ-11.</li>
+            <li><strong>1 Гбит/с (1000BASE-T):</strong> задействует все <strong>4 пары (все 8 жил)</strong> одновременно в полнодуплексном режиме. Если оборвана жила 4, 5, 7 или 8, сеть упадёт с 1 Гбит/с до 100 Мбит/с!</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Reference Table Section -->
+    <section class="section-open is-black" aria-labelledby="ref-heading">
+      <div class="panel-head" style="border-bottom: var(--rule-heavy); margin-bottom: var(--space-md);">
+        <div>
+          <span class="kicker">Шпаргалка · Стандарты обжима</span>
+          <h2 class="panel-title" id="ref-heading">Сравнение распиновок T568B и T568A</h2>
+        </div>
+        <span class="panel-tag">Прямой (B–B) и кроссовер (A–B)</span>
+      </div>
+
+      <div class="ref-table-wrap">
+        <table class="ref-table">
+          <thead>
+            <tr>
+              <th>Контакт</th>
+              <th>T568B (основной)</th>
+              <th>T568A (кроссовер)</th>
+              <th>Роль в 100 Мбит/с</th>
+              <th>Роль в 1 Гбит/с</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="is-100m-row">
+              <td class="mono-num">1</td>
+              <td><span class="ref-swatch-inline swatch-wo"></span>Бело-оранжевый (Б-О)</td>
+              <td><span class="ref-swatch-inline swatch-wg"></span>Бело-зелёный (Б-З)</td>
+              <td><span class="badge-100m">100M · TX+</span></td>
+              <td class="mono-num">BI_DA+</td>
+            </tr>
+            <tr class="is-100m-row">
+              <td class="mono-num">2</td>
+              <td><span class="ref-swatch-inline swatch-o"></span>Оранжевый (О)</td>
+              <td><span class="ref-swatch-inline swatch-g"></span>Зелёный (З)</td>
+              <td><span class="badge-100m">100M · TX−</span></td>
+              <td class="mono-num">BI_DA−</td>
+            </tr>
+            <tr class="is-100m-row">
+              <td class="mono-num">3</td>
+              <td><span class="ref-swatch-inline swatch-wg"></span>Бело-зелёный (Б-З)</td>
+              <td><span class="ref-swatch-inline swatch-wo"></span>Бело-оранжевый (Б-О)</td>
+              <td><span class="badge-100m">100M · RX+</span></td>
+              <td class="mono-num">BI_DB+</td>
+            </tr>
+            <tr>
+              <td class="mono-num">4</td>
+              <td><span class="ref-swatch-inline swatch-b"></span>Синий (С)</td>
+              <td><span class="ref-swatch-inline swatch-b"></span>Синий (С)</td>
+              <td><span class="badge-1g">Не используется</span></td>
+              <td class="mono-num">BI_DC+</td>
+            </tr>
+            <tr>
+              <td class="mono-num">5</td>
+              <td><span class="ref-swatch-inline swatch-wb"></span>Бело-синий (Б-С)</td>
+              <td><span class="ref-swatch-inline swatch-wb"></span>Бело-синий (Б-С)</td>
+              <td><span class="badge-1g">Не используется</span></td>
+              <td class="mono-num">BI_DC−</td>
+            </tr>
+            <tr class="is-100m-row">
+              <td class="mono-num">6</td>
+              <td><span class="ref-swatch-inline swatch-g"></span>Зелёный (З)</td>
+              <td><span class="ref-swatch-inline swatch-o"></span>Оранжевый (О)</td>
+              <td><span class="badge-100m">100M · RX−</span></td>
+              <td class="mono-num">BI_DB−</td>
+            </tr>
+            <tr>
+              <td class="mono-num">7</td>
+              <td><span class="ref-swatch-inline swatch-wbr"></span>Бело-коричневый (Б-К)</td>
+              <td><span class="ref-swatch-inline swatch-wbr"></span>Бело-коричневый (Б-К)</td>
+              <td><span class="badge-1g">Не используется</span></td>
+              <td class="mono-num">BI_DD+</td>
+            </tr>
+            <tr>
+              <td class="mono-num">8</td>
+              <td><span class="ref-swatch-inline swatch-br"></span>Коричневый (К)</td>
+              <td><span class="ref-swatch-inline swatch-br"></span>Коричневый (К)</td>
+              <td><span class="badge-1g">Не используется</span></td>
+              <td class="mono-num">BI_DD−</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="source-footer">
+      <span>Источники: материалы курса «Компьютерные сети» — Лекция 2 «Физический уровень и стандарты в компьютерных сетях» (TIA/EIA-568A/B, прямой и кроссоверный обжим) и Лабораторная работа 1 (распиновка RJ-45, 2 пары 1, 2, 3, 6 для 100 Мбит/с и 4 пары для 1 Гбит/с).</span>
+      <span class="mono-num">8P8C · TIA/EIA-568</span>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    (function () {
+      const WIRES = [
+        { id: `wo`,  code: `Б-О`, name: `Бело-оранжевый`,  swatch: `swatch-wo`,  svgFill: `url(#pat-wo)` },
+        { id: `o`,   code: `О`,   name: `Оранжевый`,       swatch: `swatch-o`,   svgFill: `var(--wire-orange)` },
+        { id: `wg`,  code: `Б-З`, name: `Бело-зелёный`,    swatch: `swatch-wg`,  svgFill: `url(#pat-wg)` },
+        { id: `b`,   code: `С`,   name: `Синий`,           swatch: `swatch-b`,   svgFill: `var(--wire-blue)` },
+        { id: `wb`,  code: `Б-С`, name: `Бело-синий`,      swatch: `swatch-wb`,  svgFill: `url(#pat-wb)` },
+        { id: `g`,   code: `З`,   name: `Зелёный`,         swatch: `swatch-g`,   svgFill: `var(--wire-green)` },
+        { id: `wbr`, code: `Б-К`, name: `Бело-коричневый`, swatch: `swatch-wbr`, svgFill: `url(#pat-wbr)` },
+        { id: `br`,  code: `К`,   name: `Коричневый`,      swatch: `swatch-br`,  svgFill: `var(--wire-brown)` }
+      ];
+
+      const STANDARDS = {
+        T568B: [`wo`, `o`, `wg`, `b`, `wb`, `g`, `wbr`, `br`],
+        T568A: [`wg`, `g`, `wo`, `b`, `wb`, `o`, `wbr`, `br`]
+      };
+
+      const FAST_ETH_PINS = [1, 2, 3, 6];
+      const FAST_ETH_ROLES = { 1: `TX+`, 2: `TX−`, 3: `RX+`, 6: `RX−` };
+
+      const state = {
+        standard: `T568B`,
+        mode: `training`,
+        slots: [null, null, null, null, null, null, null, null],
+        trayOrder: [],
+        selectedWireId: null,
+        selectedFromSlot: null,
+        crimpResult: null,
+        streak: 0,
+        soundEnabled: true,
+        bonusPicked: [],
+        bonusSolved: false,
+        bonusHighlighted: false,
+        bonusStatus: `idle`
+      };
+
+      let audioCtx = null;
+      let pointerDrag = null;
+
+      function getWire(id) {
+        return WIRES.find(function (w) { return w.id === id; }) || null;
+      }
+
+      function shuffleArray(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      function initTrayOrder() {
+        const ids = WIRES.map(function (w) { return w.id; });
+        state.trayOrder = shuffleArray(ids);
+      }
+
+      function playTone(freq, dur, type) {
+        if (!state.soundEnabled) return;
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          if (!audioCtx) audioCtx = new AudioContextClass();
+          if (audioCtx.state === `suspended`) audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type || `triangle`;
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + dur);
+        } catch (err) {
+          // Ignore audio blocks in restricted environments
+        }
+      }
+
+      async function saveAppState() {
+        try {
+          if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+            await window.notebookAppApi.setAppState({
+              standard: state.standard,
+              mode: state.mode,
+              slots: state.slots,
+              trayOrder: state.trayOrder,
+              streak: state.streak,
+              soundEnabled: state.soundEnabled,
+              bonusPicked: state.bonusPicked,
+              bonusSolved: state.bonusSolved,
+              bonusHighlighted: state.bonusHighlighted
+            });
+          }
+        } catch (err) {
+          // Safe fallback if host shim unavailable
+        }
+      }
+
+      function placeWireInSlot(wireId, targetSlotIndex, sourceSlotIndex) {
+        if (targetSlotIndex < 0 || targetSlotIndex > 7) return;
+        const existingInTarget = state.slots[targetSlotIndex];
+
+        if (sourceSlotIndex !== null && sourceSlotIndex !== undefined && sourceSlotIndex >= 0 && sourceSlotIndex <= 7) {
+          if (sourceSlotIndex === targetSlotIndex) {
+            clearSelection();
+            renderAll();
+            return;
+          }
+          state.slots[targetSlotIndex] = wireId;
+          state.slots[sourceSlotIndex] = existingInTarget;
+        } else {
+          // Coming from tray
+          state.slots[targetSlotIndex] = wireId;
+          state.trayOrder = state.trayOrder.filter(function (id) { return id !== wireId; });
+          if (existingInTarget) {
+            state.trayOrder.push(existingInTarget);
+          }
+        }
+
+        state.crimpResult = null;
+        clearSelection();
+        playTone(520, 0.06, `triangle`);
+        renderAll();
+        saveAppState();
+      }
+
+      function returnSlotToTray(slotIndex) {
+        const wireId = state.slots[slotIndex];
+        if (!wireId) return;
+        state.slots[slotIndex] = null;
+        if (state.trayOrder.indexOf(wireId) === -1) {
+          state.trayOrder.push(wireId);
+        }
+        state.crimpResult = null;
+        clearSelection();
+        playTone(340, 0.05, `sine`);
+        renderAll();
+        saveAppState();
+      }
+
+      function clearSelection() {
+        state.selectedWireId = null;
+        state.selectedFromSlot = null;
+      }
+
+      function renderTray() {
+        const trayEl = document.getElementById(`wire-tray`);
+        const countTag = document.getElementById(`tray-count-tag`);
+        if (!trayEl || !countTag) return;
+
+        const remaining = state.trayOrder.filter(function (id) {
+          return state.slots.indexOf(id) === -1;
+        });
+        state.trayOrder = remaining;
+        countTag.textContent = remaining.length + ` в лотке`;
+
+        trayEl.innerHTML = ``;
+        if (remaining.length === 0) {
+          const empty = document.createElement(`div`);
+          empty.className = `tray-empty`;
+          empty.innerHTML = `<strong>Все 8 жил установлены в коннектор!</strong><span>Проверьте порядок цветов и нажмите «Обжать коннектор». Чтобы поменять две жилы местами, перетащите одну на другую.</span>`;
+          trayEl.appendChild(empty);
+          return;
+        }
+
+        remaining.forEach(function (wireId) {
+          const wire = getWire(wireId);
+          if (!wire) return;
+          const chip = document.createElement(`div`);
+          chip.className = `wire-chip` + (state.selectedWireId === wireId && state.selectedFromSlot === null ? ` is-selected` : ``);
+          chip.setAttribute(`draggable`, `true`);
+          chip.setAttribute(`role`, `listitem`);
+          chip.setAttribute(`tabindex`, `0`);
+          chip.setAttribute(`aria-label`, wire.name + ` (` + wire.code + `)`);
+          chip.dataset.wireId = wire.id;
+
+          const swatch = document.createElement(`div`);
+          swatch.className = `wire-swatch ` + wire.swatch;
+          swatch.setAttribute(`aria-hidden`, `true`);
+
+          const name = document.createElement(`span`);
+          name.className = `wire-name`;
+          name.textContent = wire.name;
+
+          const code = document.createElement(`span`);
+          code.className = `wire-code`;
+          code.textContent = wire.code;
+
+          chip.appendChild(swatch);
+          chip.appendChild(name);
+          chip.appendChild(code);
+
+          chip.addEventListener(`click`, function () {
+            if (state.selectedWireId === wire.id && state.selectedFromSlot === null) {
+              clearSelection();
+            } else {
+              state.selectedWireId = wire.id;
+              state.selectedFromSlot = null;
+              playTone(440, 0.04, `sine`);
+            }
+            renderAll();
+          });
+
+          chip.addEventListener(`keydown`, function (e) {
+            if (e.key === `Enter` || e.key === ` `) {
+              e.preventDefault();
+              chip.click();
+            }
+          });
+
+          // HTML5 Drag
+          chip.addEventListener(`dragstart`, function (e) {
+            e.dataTransfer.effectAllowed = `move`;
+            e.dataTransfer.setData(`text/plain`, JSON.stringify({ wireId: wire.id, fromSlot: null }));
+            chip.classList.add(`is-dragging`);
+          });
+          chip.addEventListener(`dragend`, function () {
+            chip.classList.remove(`is-dragging`);
+          });
+
+          // Touch Pointer fallback drag
+          chip.addEventListener(`pointerdown`, function (e) {
+            if (e.pointerType === `mouse`) return;
+            startPointerDrag(e, wire.id, null, chip);
+          });
+
+          trayEl.appendChild(chip);
+        });
+      }
+
+      function setupTrayDropZone() {
+        const trayEl = document.getElementById(`wire-tray`);
+        if (!trayEl) return;
+        trayEl.addEventListener(`dragover`, function (e) {
+          e.preventDefault();
+          trayEl.classList.add(`is-drag-over`);
+        });
+        trayEl.addEventListener(`dragleave`, function () {
+          trayEl.classList.remove(`is-drag-over`);
+        });
+        trayEl.addEventListener(`drop`, function (e) {
+          e.preventDefault();
+          trayEl.classList.remove(`is-drag-over`);
+          try {
+            const payload = JSON.parse(e.dataTransfer.getData(`text/plain`));
+            if (payload && payload.fromSlot !== null && payload.fromSlot !== undefined) {
+              returnSlotToTray(payload.fromSlot);
+            }
+          } catch (err) {
+            // Ignore malformed drop
+          }
+        });
+      }
+
+      function startPointerDrag(e, wireId, fromSlot, sourceEl) {
+        const wire = getWire(wireId);
+        if (!wire) return;
+
+        const ghost = document.createElement(`div`);
+        ghost.className = `wire-chip drag-ghost`;
+        ghost.style.width = `210px`;
+        ghost.innerHTML = `<div class="wire-swatch ` + wire.swatch + `"></div><span class="wire-name">` + wire.name + `</span><span class="wire-code">` + wire.code + `</span>`;
+        document.body.appendChild(ghost);
+
+        pointerDrag = {
+          wireId: wireId,
+          fromSlot: fromSlot,
+          ghost: ghost,
+          moved: false,
+          startX: e.clientX,
+          startY: e.clientY
+        };
+
+        ghost.style.left = e.clientX + `px`;
+        ghost.style.top = e.clientY + `px`;
+
+        function onMove(ev) {
+          if (!pointerDrag) return;
+          const dx = Math.abs(ev.clientX - pointerDrag.startX);
+          const dy = Math.abs(ev.clientY - pointerDrag.startY);
+          if (dx > 6 || dy > 6) pointerDrag.moved = true;
+          pointerDrag.ghost.style.left = ev.clientX + `px`;
+          pointerDrag.ghost.style.top = ev.clientY + `px`;
+
+          const target = document.elementFromPoint(ev.clientX, ev.clientY);
+          document.querySelectorAll(`.pin-slot`).forEach(function (el) { el.classList.remove(`is-drag-over`); });
+          const slotEl = target ? target.closest(`.pin-slot`) : null;
+          if (slotEl) slotEl.classList.add(`is-drag-over`);
+        }
+
+        function onUp(ev) {
+          document.removeEventListener(`pointermove`, onMove);
+          document.removeEventListener(`pointerup`, onUp);
+          document.removeEventListener(`pointercancel`, onUp);
+          if (!pointerDrag) return;
+
+          if (pointerDrag.ghost && pointerDrag.ghost.parentNode) {
+            pointerDrag.ghost.parentNode.removeChild(pointerDrag.ghost);
+          }
+          document.querySelectorAll(`.pin-slot`).forEach(function (el) { el.classList.remove(`is-drag-over`); });
+
+          if (pointerDrag.moved) {
+            const target = document.elementFromPoint(ev.clientX, ev.clientY);
+            const slotEl = target ? target.closest(`.pin-slot`) : null;
+            const trayEl = target ? target.closest(`#wire-tray`) : null;
+            if (slotEl && slotEl.dataset.slotIndex !== undefined) {
+              placeWireInSlot(pointerDrag.wireId, Number(slotEl.dataset.slotIndex), pointerDrag.fromSlot);
+            } else if (trayEl && pointerDrag.fromSlot !== null) {
+              returnSlotToTray(pointerDrag.fromSlot);
+            }
+          }
+          pointerDrag = null;
+        }
+
+        document.addEventListener(`pointermove`, onMove);
+        document.addEventListener(`pointerup`, onUp);
+        document.addEventListener(`pointercancel`, onUp);
+      }
+
+      function renderSlots() {
+        const gridEl = document.getElementById(`pin-slots-grid`);
+        if (!gridEl) return;
+        const expected = STANDARDS[state.standard];
+        gridEl.innerHTML = ``;
+
+        for (let i = 0; i < 8; i++) {
+          const pinNum = i + 1;
+          const wireId = state.slots[i];
+          const wire = wireId ? getWire(wireId) : null;
+          const expectedWire = getWire(expected[i]);
+
+          const slot = document.createElement(`div`);
+          slot.className = `pin-slot`;
+          slot.dataset.slotIndex = String(i);
+          slot.setAttribute(`tabindex`, `0`);
+          slot.setAttribute(`role`, `button`);
+          slot.setAttribute(
+            `aria-label`,
+            `Контакт ` + pinNum + (wire ? `: ` + wire.name : `: пусто`)
+          );
+
+          if (state.selectedFromSlot === i) {
+            slot.classList.add(`is-selected`);
+          }
+          if (state.crimpResult) {
+            if (wireId === expected[i]) {
+              slot.classList.add(`is-correct`);
+            } else if (wireId !== null) {
+              slot.classList.add(`is-wrong`);
+            }
+          }
+          if (state.bonusHighlighted) {
+            if (FAST_ETH_PINS.indexOf(pinNum) !== -1) {
+              slot.classList.add(`is-bonus-lit`);
+            } else {
+              slot.classList.add(`is-bonus-dim`);
+            }
+          }
+
+          if (state.bonusHighlighted && FAST_ETH_ROLES[pinNum]) {
+            const roleBadge = document.createElement(`span`);
+            roleBadge.className = `pin-role-badge`;
+            roleBadge.textContent = FAST_ETH_ROLES[pinNum];
+            slot.appendChild(roleBadge);
+          }
+
+          const numEl = document.createElement(`span`);
+          numEl.className = `pin-num`;
+          numEl.textContent = String(pinNum);
+
+          const barEl = document.createElement(`div`);
+          barEl.className = `pin-wire-bar` + (wire ? ` ` + wire.swatch : ` is-empty`);
+
+          const codeEl = document.createElement(`span`);
+          codeEl.className = `pin-code`;
+          codeEl.textContent = wire ? wire.code : `—`;
+
+          const hintEl = document.createElement(`span`);
+          hintEl.className = `pin-hint`;
+          if (state.mode === `training` && expectedWire) {
+            hintEl.textContent = `нужен ` + expectedWire.code;
+          } else {
+            hintEl.textContent = wire ? `сбросить` : `слот ` + pinNum;
+          }
+
+          slot.appendChild(numEl);
+          slot.appendChild(barEl);
+          slot.appendChild(codeEl);
+          slot.appendChild(hintEl);
+
+          if (wire) {
+            slot.setAttribute(`draggable`, `true`);
+            slot.addEventListener(`dragstart`, function (e) {
+              e.dataTransfer.effectAllowed = `move`;
+              e.dataTransfer.setData(`text/plain`, JSON.stringify({ wireId: wire.id, fromSlot: i }));
+            });
+            slot.addEventListener(`pointerdown`, function (e) {
+              if (e.pointerType === `mouse`) return;
+              startPointerDrag(e, wire.id, i, slot);
+            });
+          }
+
+          slot.addEventListener(`click`, function () {
+            if (state.selectedWireId) {
+              placeWireInSlot(state.selectedWireId, i, state.selectedFromSlot);
+            } else if (wire) {
+              if (state.selectedFromSlot === i) {
+                returnSlotToTray(i);
+              } else {
+                state.selectedWireId = wire.id;
+                state.selectedFromSlot = i;
+                playTone(440, 0.04, `sine`);
+                renderAll();
+              }
+            }
+          });
+
+          slot.addEventListener(`dblclick`, function () {
+            if (wire) returnSlotToTray(i);
+          });
+
+          slot.addEventListener(`keydown`, function (e) {
+            if (e.key === `Enter` || e.key === ` `) {
+              e.preventDefault();
+              slot.click();
+            } else if ((e.key === `Backspace` || e.key === `Delete`) && wire) {
+              e.preventDefault();
+              returnSlotToTray(i);
+            }
+          });
+
+          slot.addEventListener(`dragover`, function (e) {
+            e.preventDefault();
+            slot.classList.add(`is-drag-over`);
+          });
+          slot.addEventListener(`dragleave`, function () {
+            slot.classList.remove(`is-drag-over`);
+          });
+          slot.addEventListener(`drop`, function (e) {
+            e.preventDefault();
+            slot.classList.remove(`is-drag-over`);
+            try {
+              const payload = JSON.parse(e.dataTransfer.getData(`text/plain`));
+              if (payload && payload.wireId) {
+                placeWireInSlot(payload.wireId, i, payload.fromSlot);
+              }
+            } catch (err) {
+              // Ignore malformed drop
+            }
+          });
+
+          gridEl.appendChild(slot);
+        }
+      }
+
+      function renderConnectorSVG() {
+        const wiresLayer = document.getElementById(`svg-wires-layer`);
+        const bonusLayer = document.getElementById(`svg-bonus-layer`);
+        if (!wiresLayer || !bonusLayer) return;
+
+        const pinCenters = [107, 163, 219, 275, 331, 387, 443, 499];
+        const cableSpreadX = [256, 268, 281, 294, 306, 319, 332, 344];
+
+        wiresLayer.innerHTML = ``;
+        bonusLayer.innerHTML = ``;
+
+        for (let i = 0; i < 8; i++) {
+          const pinNum = i + 1;
+          const wireId = state.slots[i];
+          const cx = pinCenters[i];
+          const bx = cableSpreadX[i];
+          const dimmed = state.bonusHighlighted && FAST_ETH_PINS.indexOf(pinNum) === -1;
+
+          if (wireId) {
+            const wire = getWire(wireId);
+            if (wire) {
+              const d = `M ` + bx + ` 224 C ` + bx + ` 176, ` + cx + ` 184, ` + cx + ` 152 L ` + cx + ` 36`;
+              const outlinePath = document.createElementNS(`http://www.w3.org/2000/svg`, `path`);
+              outlinePath.setAttribute(`d`, d);
+              outlinePath.setAttribute(`fill`, `none`);
+              outlinePath.setAttribute(`stroke`, `var(--outline)`);
+              outlinePath.setAttribute(`stroke-width`, `22`);
+              outlinePath.setAttribute(`stroke-linecap`, `butt`);
+              if (dimmed) outlinePath.setAttribute(`opacity`, `0.28`);
+
+              const fillPath = document.createElementNS(`http://www.w3.org/2000/svg`, `path`);
+              fillPath.setAttribute(`d`, d);
+              fillPath.setAttribute(`fill`, `none`);
+              fillPath.setAttribute(`stroke`, wire.svgFill);
+              fillPath.setAttribute(`stroke-width`, `16`);
+              fillPath.setAttribute(`stroke-linecap`, `butt`);
+              if (dimmed) fillPath.setAttribute(`opacity`, `0.28`);
+
+              wiresLayer.appendChild(outlinePath);
+              wiresLayer.appendChild(fillPath);
+            }
+          }
+
+          if (state.bonusHighlighted && FAST_ETH_PINS.indexOf(pinNum) !== -1) {
+            const hl = document.createElementNS(`http://www.w3.org/2000/svg`, `rect`);
+            hl.setAttribute(`x`, String(cx - 21));
+            hl.setAttribute(`y`, `28`);
+            hl.setAttribute(`width`, `42`);
+            hl.setAttribute(`height`, `132`);
+            hl.setAttribute(`rx`, `2`);
+            hl.setAttribute(`fill`, `none`);
+            hl.setAttribute(`stroke`, `var(--primary-container)`);
+            hl.setAttribute(`stroke-width`, `5`);
+            bonusLayer.appendChild(hl);
+
+            const pill = document.createElementNS(`http://www.w3.org/2000/svg`, `rect`);
+            pill.setAttribute(`x`, String(cx - 18));
+            pill.setAttribute(`y`, `62`);
+            pill.setAttribute(`width`, `36`);
+            pill.setAttribute(`height`, `20`);
+            pill.setAttribute(`fill`, `var(--tertiary)`);
+            pill.setAttribute(`stroke`, `var(--outline)`);
+            pill.setAttribute(`stroke-width`, `2`);
+            bonusLayer.appendChild(pill);
+
+            const txt = document.createElementNS(`http://www.w3.org/2000/svg`, `text`);
+            txt.setAttribute(`x`, String(cx));
+            txt.setAttribute(`y`, `76`);
+            txt.setAttribute(`text-anchor`, `middle`);
+            txt.setAttribute(`font-family`, `var(--font-label)`);
+            txt.setAttribute(`font-size`, `11`);
+            txt.setAttribute(`font-weight`, `700`);
+            txt.setAttribute(`fill`, `var(--on-tertiary)`);
+            txt.textContent = FAST_ETH_ROLES[pinNum];
+            bonusLayer.appendChild(txt);
+          }
+        }
+      }
+
+      function renderStatsAndControls() {
+        const placedCount = state.slots.filter(Boolean).length;
+        const statPlaced = document.getElementById(`stat-placed`);
+        const statLink = document.getElementById(`stat-link`);
+        const statStreak = document.getElementById(`stat-streak`);
+        const stdTag = document.getElementById(`active-std-tag`);
+        const btnA = document.getElementById(`btn-std-A`);
+        const btnB = document.getElementById(`btn-std-B`);
+        const btnTrain = document.getElementById(`btn-mode-train`);
+        const btnExam = document.getElementById(`btn-mode-exam`);
+        const btnSound = document.getElementById(`btn-sound`);
+        const btnAutofill = document.getElementById(`btn-autofill`);
+
+        if (statPlaced) statPlaced.textContent = placedCount + ` / 8`;
+        if (statStreak) statStreak.textContent = String(state.streak);
+        if (stdTag) stdTag.textContent = `Стандарт: ` + state.standard;
+        if (btnA) btnA.classList.toggle(`is-active`, state.standard === `T568A`);
+        if (btnB) btnB.classList.toggle(`is-active`, state.standard === `T568B`);
+        if (btnTrain) btnTrain.classList.toggle(`is-active`, state.mode === `training`);
+        if (btnExam) btnExam.classList.toggle(`is-active`, state.mode === `exam`);
+        if (btnSound) btnSound.textContent = `Звук: ` + (state.soundEnabled ? `вкл` : `выкл`);
+        if (btnAutofill) btnAutofill.style.display = state.mode === `training` ? `inline-flex` : `none`;
+
+        if (statLink) {
+          if (!state.crimpResult) {
+            statLink.textContent = placedCount === 8 ? `Готов к обжиму` : `Не обжат`;
+          } else if (state.crimpResult.status === `gigabit`) {
+            statLink.textContent = `1 Гбит/с OK`;
+          } else if (state.crimpResult.status === `fast`) {
+            statLink.textContent = `100 Мбит/с`;
+          } else {
+            statLink.textContent = `Нет линка`;
+          }
+        }
+      }
+
+      function renderFeedback() {
+        const box = document.getElementById(`crimp-feedback`);
+        const title = document.getElementById(`feedback-title`);
+        const body = document.getElementById(`feedback-body`);
+        if (!box || !title || !body) return;
+
+        box.classList.remove(`is-success`, `is-partial`, `is-error`);
+
+        if (!state.crimpResult) {
+          const placedCount = state.slots.filter(Boolean).length;
+          if (placedCount === 8) {
+            title.textContent = `Все 8 жил на месте — можно обжимать`;
+            body.textContent = `Нажмите «Обжать коннектор», чтобы зафиксировать контакты и проверить скорость линка.`;
+          } else {
+            title.textContent = `Установлено жил: ` + placedCount + ` из 8`;
+            body.textContent = state.mode === `training`
+              ? `В режиме «Тренировка» под слотами показаны цвета стандарта ` + state.standard + `. Перетащите жилы в пазы или выберите их кликом.`
+              : `Режим «Экзамен»: подсказки скрыты. Соберите распиновку ` + state.standard + ` по памяти!`;
+          }
+          return;
+        }
+
+        if (state.crimpResult.status === `gigabit`) {
+          box.classList.add(`is-success`);
+        } else if (state.crimpResult.status === `fast`) {
+          box.classList.add(`is-partial`);
+        } else {
+          box.classList.add(`is-error`);
+        }
+        title.textContent = state.crimpResult.title;
+        body.textContent = state.crimpResult.message;
+      }
+
+      function renderBonus() {
+        const picker = document.getElementById(`bonus-picker`);
+        const statusTag = document.getElementById(`bonus-status-tag`);
+        const fbBox = document.getElementById(`bonus-feedback`);
+        const fbTitle = document.getElementById(`bonus-feedback-title`);
+        const fbBody = document.getElementById(`bonus-feedback-body`);
+
+        if (statusTag) {
+          statusTag.textContent = state.bonusSolved ? `Верно: 1, 2, 3, 6` : `Выбрано: ` + state.bonusPicked.length + ` / 4`;
+        }
+
+        if (picker) {
+          picker.innerHTML = ``;
+          const expected = STANDARDS[state.standard];
+          for (let pin = 1; pin <= 8; pin++) {
+            const btn = document.createElement(`button`);
+            btn.type = `button`;
+            const isPicked = state.bonusPicked.indexOf(pin) !== -1;
+            btn.className = `bonus-pin-btn` + (isPicked ? ` is-picked` : ``);
+            btn.setAttribute(`aria-pressed`, isPicked ? `true` : `false`);
+            const w = getWire(expected[pin - 1]);
+            btn.innerHTML = `<span>` + pin + `</span><span class="bonus-pin-sub">` + (w ? w.code : ``) + `</span>`;
+            btn.onclick = function () { toggleBonusPin(pin); };
+            picker.appendChild(btn);
+          }
+        }
+
+        if (fbBox && fbTitle && fbBody) {
+          fbBox.classList.remove(`is-success`, `is-error`);
+          if (state.bonusStatus === `correct`) {
+            fbBox.classList.add(`is-success`);
+            fbTitle.textContent = `Точно! Жилы 1, 2, 3 и 6 обеспечивают 100 Мбит/с`;
+            fbBody.textContent = `По контактам 1–2 идёт передача (TX), а по 3 и 6 — приём (RX). На схеме коннектора выше эти 4 жилы подсвечены жёлтым, а синяя (4–5) и коричневая (7–8) пары приглушены.`;
+          } else if (state.bonusStatus === `wrong`) {
+            fbBox.classList.add(`is-error`);
+            fbTitle.textContent = `Пока не совпадает с 100BASE-TX`;
+            fbBody.textContent = `Для 100 Мбит/с нужны ровно 4 контакта: первая пара (крайние левые два контакта) и вторая пара, которая обходит центральную синюю пару 4–5.`;
+          } else if (state.bonusStatus === `incomplete`) {
+            fbBox.classList.add(`is-error`);
+            fbTitle.textContent = `Нужно выбрать ровно 4 контакта`;
+            fbBody.textContent = `Сейчас отмечено ` + state.bonusPicked.length + `. Отметьте 4 контакта, по которым передаются данные в Fast Ethernet.`;
+          } else {
+            fbTitle.textContent = `Выберите 4 контакта из 8`;
+            fbBody.textContent = `Подсказка: в витой паре при 100 Мбит/с задействованы оранжевая и зелёная пары (в зависимости от стандарта A или B они меняются ролями TX/RX).`;
+          }
+        }
+      }
+
+      function renderAll() {
+        renderTray();
+        renderSlots();
+        renderConnectorSVG();
+        renderStatsAndControls();
+        renderFeedback();
+        renderBonus();
+      }
+
+      /* Public Event Handlers (hoisted function declarations) */
+      function setStandard(std) {
+        if (std !== `T568A` && std !== `T568B`) return;
+        state.standard = std;
+        state.crimpResult = null;
+        clearSelection();
+        playTone(480, 0.05, `sine`);
+        renderAll();
+        saveAppState();
+      }
+
+      function setMode(mode) {
+        if (mode !== `training` && mode !== `exam`) return;
+        state.mode = mode;
+        state.crimpResult = null;
+        clearSelection();
+        playTone(480, 0.05, `sine`);
+        renderAll();
+        saveAppState();
+      }
+
+      function shuffleTray() {
+        state.slots = [null, null, null, null, null, null, null, null];
+        initTrayOrder();
+        state.crimpResult = null;
+        clearSelection();
+        playTone(380, 0.06, `triangle`);
+        renderAll();
+        saveAppState();
+      }
+
+      function clearSlots() {
+        state.slots = [null, null, null, null, null, null, null, null];
+        const existing = state.trayOrder.slice();
+        WIRES.forEach(function (w) {
+          if (existing.indexOf(w.id) === -1) existing.push(w.id);
+        });
+        state.trayOrder = existing;
+        state.crimpResult = null;
+        clearSelection();
+        playTone(320, 0.06, `sine`);
+        renderAll();
+        saveAppState();
+      }
+
+      function autofillReference() {
+        state.slots = STANDARDS[state.standard].slice();
+        state.trayOrder = [];
+        state.crimpResult = null;
+        clearSelection();
+        playTone(580, 0.07, `triangle`);
+        renderAll();
+        saveAppState();
+      }
+
+      function toggleSound() {
+        state.soundEnabled = !state.soundEnabled;
+        if (state.soundEnabled) playTone(560, 0.05, `sine`);
+        renderStatsAndControls();
+        saveAppState();
+      }
+
+      function crimpConnector() {
+        const emptyPins = [];
+        for (let i = 0; i < 8; i++) {
+          if (!state.slots[i]) emptyPins.push(i + 1);
+        }
+
+        if (emptyPins.length > 0) {
+          state.crimpResult = {
+            status: `error`,
+            title: `Нельзя обжать неполный коннектор`,
+            message: `Остались пустые контакты: № ` + emptyPins.join(`, `) + `. Установите все 8 жил перед обжимом.`
+          };
+          playTone(210, 0.12, `sawtooth`);
+          renderAll();
+          return;
+        }
+
+        const svgEl = document.getElementById(`rj45-svg`);
+        if (svgEl) {
+          svgEl.classList.add(`is-crimping`);
+          setTimeout(function () { svgEl.classList.remove(`is-crimping`); }, 260);
+        }
+
+        const expected = STANDARDS[state.standard];
+        const otherStd = state.standard === `T568B` ? `T568A` : `T568B`;
+        const otherExpected = STANDARDS[otherStd];
+
+        const wrongPins = [];
+        let matchesOther = true;
+        for (let i = 0; i < 8; i++) {
+          if (state.slots[i] !== expected[i]) wrongPins.push(i + 1);
+          if (state.slots[i] !== otherExpected[i]) matchesOther = false;
+        }
+
+        if (wrongPins.length === 0) {
+          state.streak += 1;
+          state.crimpResult = {
+            status: `gigabit`,
+            title: `Идеальный обжим по ` + state.standard + `! Линк 1 Гбит/с (1000BASE-T) активен`,
+            message: `Все 8 контактов на своих местах. Теперь попробуйте пройти бонусный вопрос ниже или переключитесь на режим «Экзамен».`
+          };
+          playTone(660, 0.08, `triangle`);
+          setTimeout(function () { playTone(880, 0.12, `triangle`); }, 90);
+        } else if (matchesOther) {
+          state.streak = 0;
+          state.crimpResult = {
+            status: `error`,
+            title: `Перепутан стандарт: это схема ` + otherStd + `, а выбран ` + state.standard,
+            message: `Вы поменяли местами оранжевую (1–2) и зелёную (3–6) пары. Если с другой стороны кабеля обжат ` + state.standard + `, получится кроссоверный кабель вместо прямого.`
+          };
+          playTone(220, 0.15, `sawtooth`);
+        } else {
+          const fastEthOk = FAST_ETH_PINS.every(function (pin) {
+            return state.slots[pin - 1] === expected[pin - 1];
+          });
+          state.streak = 0;
+
+          if (fastEthOk) {
+            state.crimpResult = {
+              status: `fast`,
+              title: `Частичный успех: поднимется только 100 Мбит/с (ошибка в контактах ` + wrongPins.join(`, `) + `)`,
+              message: `Жилы 1, 2, 3 и 6 собраны верно — их хватит для Fast Ethernet (100 Мбит/с), но для гигабита (1000BASE-T) нужны все 8 жил. Исправьте контакты № ` + wrongPins.join(`, `) + `.`
+            };
+            playTone(440, 0.12, `triangle`);
+          } else {
+            state.crimpResult = {
+              status: `error`,
+              title: `Ошибка обжима в контактах: ` + wrongPins.join(`, `),
+              message: `Нарушена последовательность пар ` + state.standard + `, включая рабочие жилы 1, 2, 3 или 6 — линк не установится. Переставьте подсвеченные красным жилы и повторите обжим.`
+            };
+            playTone(190, 0.15, `sawtooth`);
+          }
+        }
+
+        renderAll();
+        saveAppState();
+      }
+
+      function toggleBonusPin(pin) {
+        const idx = state.bonusPicked.indexOf(pin);
+        if (idx !== -1) {
+          state.bonusPicked.splice(idx, 1);
+        } else {
+          if (state.bonusPicked.length >= 4) {
+            state.bonusPicked.shift();
+          }
+          state.bonusPicked.push(pin);
+        }
+        state.bonusPicked.sort(function (a, b) { return a - b; });
+        state.bonusStatus = `idle`;
+        playTone(490, 0.04, `sine`);
+        renderAll();
+        saveAppState();
+      }
+
+      function checkBonus() {
+        if (state.bonusPicked.length !== 4) {
+          state.bonusStatus = `incomplete`;
+          playTone(220, 0.1, `sawtooth`);
+          renderBonus();
+          return;
+        }
+        const sorted = state.bonusPicked.slice().sort(function (a, b) { return a - b; });
+        const ok = sorted.length === 4 && sorted[0] === 1 && sorted[1] === 2 && sorted[2] === 3 && sorted[3] === 6;
+        if (ok) {
+          state.bonusSolved = true;
+          state.bonusHighlighted = true;
+          state.bonusStatus = `correct`;
+          playTone(720, 0.1, `triangle`);
+          setTimeout(function () { playTone(920, 0.14, `triangle`); }, 90);
+        } else {
+          state.bonusStatus = `wrong`;
+          state.bonusHighlighted = false;
+          playTone(210, 0.14, `sawtooth`);
+        }
+        renderAll();
+        saveAppState();
+      }
+
+      function revealBonus() {
+        state.bonusPicked = [1, 2, 3, 6];
+        state.bonusSolved = true;
+        state.bonusHighlighted = true;
+        state.bonusStatus = `correct`;
+        playTone(620, 0.08, `triangle`);
+        renderAll();
+        saveAppState();
+      }
+
+      function resetBonus() {
+        state.bonusPicked = [];
+        state.bonusSolved = false;
+        state.bonusHighlighted = false;
+        state.bonusStatus = `idle`;
+        playTone(340, 0.05, `sine`);
+        renderAll();
+        saveAppState();
+      }
+
+      // Expose inline handlers on window explicitly
+      window.setStandard = setStandard;
+      window.setMode = setMode;
+      window.shuffleTray = shuffleTray;
+      window.clearSlots = clearSlots;
+      window.autofillReference = autofillReference;
+      window.toggleSound = toggleSound;
+      window.crimpConnector = crimpConnector;
+      window.checkBonus = checkBonus;
+      window.revealBonus = revealBonus;
+      window.resetBonus = resetBonus;
+
+      async function boot() {
+        initTrayOrder();
+        setupTrayDropZone();
+
+        try {
+          if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+            const saved = await window.notebookAppApi.getAppState();
+            if (saved && typeof saved === `object`) {
+              if (saved.standard === `T568A` || saved.standard === `T568B`) state.standard = saved.standard;
+              if (saved.mode === `training` || saved.mode === `exam`) state.mode = saved.mode;
+              if (Array.isArray(saved.slots) && saved.slots.length === 8) state.slots = saved.slots;
+              if (Array.isArray(saved.trayOrder)) state.trayOrder = saved.trayOrder;
+              if (typeof saved.streak === `number`) state.streak = saved.streak;
+              if (typeof saved.soundEnabled === `boolean`) state.soundEnabled = saved.soundEnabled;
+              if (Array.isArray(saved.bonusPicked)) state.bonusPicked = saved.bonusPicked;
+              if (typeof saved.bonusSolved === `boolean`) state.bonusSolved = saved.bonusSolved;
+              if (typeof saved.bonusHighlighted === `boolean`) state.bonusHighlighted = saved.bonusHighlighted;
+              if (state.bonusSolved) state.bonusStatus = `correct`;
+            }
+          }
+        } catch (err) {
+          // Proceed with fresh default state
+        }
+
+        renderAll();
+
+        try {
+          if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+            window.notebookAppApi.notifyAppReady();
+          }
+        } catch (err) {
+          // Ignore if host shim not present
+        }
+      }
+
+      boot();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,2766 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="carbon">
+  <title>Тренажёр: модели OSI и TCP/IP, PDU и путь пакета</title>
+  
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0043ce;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Semantic containers */
+      --positive: #198038;
+      --positive-container: #defbe6;
+      --on-positive-container: #0e6027;
+      --warning: #8e6a00;
+      --warning-container: #fcf4d6;
+      --on-warning-container: #4d3800;
+      --error-container: #fff1f1;
+      --on-error-container: #750e13;
+      --focus: #0f62fe;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Tinted neutral containers for protocol nesting */
+      --data-1-bg: #edf5ff;
+      --data-2-bg: #f6f2ff;
+      --data-3-bg: #d9fbfb;
+      --data-4-bg: #fff0f7;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --indicator-positive: 3px solid var(--positive);
+      --indicator-error: 3px solid var(--error);
+      --indicator-primary: 3px solid var(--primary);
+      --indicator-warning: 3px solid var(--warning);
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Header */
+    .page-header {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    .headline {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.15;
+      letter-spacing: 0;
+      margin: 0;
+    }
+    .headline strong {
+      font-weight: 600;
+    }
+
+    .lede {
+      margin: 0;
+      max-width: 68ch;
+      color: var(--on-surface-variant);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-top: var(--space-xs);
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+    }
+    .kpi-tile.is-active {
+      border-bottom: var(--indicator);
+    }
+
+    .kpi-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    .kpi-value {
+      font-family: var(--font-label);
+      font-size: clamp(1.375rem, 1.15rem + 0.8vw, 1.875rem);
+      font-weight: 300;
+      line-height: 1.1;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-sub {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Stage Tabs */
+    .stage-nav {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: var(--rule);
+      gap: var(--space-xs);
+    }
+
+    .stage-tab {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      color: var(--on-surface-variant);
+      font-weight: 400;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .stage-tab:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .stage-tab.is-active {
+      border-bottom: var(--indicator);
+      color: var(--on-surface);
+      font-weight: 600;
+    }
+
+    .stage-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      padding: 0 var(--space-sm);
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .stage-tab.is-done .stage-badge {
+      background: var(--positive-container);
+      color: var(--on-positive-container);
+    }
+    .stage-tab.is-active .stage-badge {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-weight: 400;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-container);
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      color: var(--error);
+      border-color: transparent;
+      padding: var(--space-sm) var(--space-md);
+    }
+    .btn-danger-ghost:hover:not(:disabled) {
+      background: var(--error-container);
+      color: var(--on-error-container);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Section Headers */
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-md);
+    }
+    .section-title {
+      font-size: var(--headline-size);
+      font-weight: 600;
+      margin: 0;
+      line-height: 1.25;
+    }
+    .section-sub {
+      margin: var(--space-xs) 0 0 0;
+      color: var(--on-surface-variant);
+      max-width: 70ch;
+    }
+
+    /* Layers & Panels */
+    .panel {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .panel-nested {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+    }
+
+    .notice {
+      background: var(--surface-container);
+      padding: var(--space-sm) var(--space-md);
+      border-left: var(--indicator-primary);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .notice.is-positive {
+      background: var(--positive-container);
+      color: var(--on-positive-container);
+      border-left: var(--indicator-positive);
+    }
+    .notice.is-error {
+      background: var(--error-container);
+      color: var(--on-error-container);
+      border-left: var(--indicator-error);
+    }
+    .notice.is-warning {
+      background: var(--warning-container);
+      color: var(--on-warning-container);
+      border-left: var(--indicator-warning);
+    }
+
+    .hidden { display: none !important; }
+
+    /* Stage 1 & 2 Alignment Matrix */
+    .trainer-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .matrix-head {
+      display: grid;
+      grid-template-columns: 3.5rem minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-sm);
+      padding-bottom: var(--space-xs);
+      border-bottom: var(--rule);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .matrix-head.with-pdu {
+      grid-template-columns: 3.5rem minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 0.9fr);
+    }
+
+    .osi-tcp-grid {
+      display: grid;
+      grid-template-columns: 3.5rem minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: repeat(7, minmax(56px, auto));
+      gap: var(--space-sm);
+    }
+    .osi-tcp-grid.with-pdu {
+      grid-template-columns: 3.5rem minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 0.9fr);
+    }
+
+    .level-num-cell {
+      background: var(--surface-container-high);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+      font-weight: 500;
+    }
+
+    .drop-slot {
+      background: var(--background);
+      border: 1px dashed var(--outline);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 54px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: var(--space-xs);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .drop-slot:hover {
+      background: var(--surface-container);
+    }
+    .drop-slot.is-drop-ready {
+      background: var(--primary-container);
+      border-style: solid;
+      border-color: var(--primary);
+    }
+    .drop-slot.is-filled {
+      border-style: solid;
+      border-color: var(--outline-variant);
+      background: var(--background);
+    }
+    .drop-slot.is-correct {
+      background: var(--positive-container);
+      color: var(--on-positive-container);
+      border-style: solid;
+      border-color: var(--positive);
+    }
+    .drop-slot.is-wrong {
+      background: var(--error-container);
+      color: var(--on-error-container);
+      border-style: solid;
+      border-color: var(--error);
+    }
+
+    .span-3 { grid-row: 1 / span 3; }
+    .span-2 { grid-row: 6 / span 2; }
+
+    .slot-placeholder {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .slot-value {
+      font-weight: 600;
+      color: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .slot-hint {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      line-height: 1.35;
+    }
+    .drop-slot.is-correct .slot-hint {
+      color: var(--on-positive-container);
+    }
+    .drop-slot.is-wrong .slot-hint {
+      color: var(--on-error-container);
+    }
+
+    /* Reference static row cell for Stage 2 */
+    .ref-cell {
+      background: var(--surface-container);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      border-left: var(--indicator);
+    }
+    .ref-cell.is-tcp {
+      border-left-color: var(--data-2);
+    }
+    .ref-cell-title {
+      font-weight: 600;
+      font-size: var(--body-size);
+    }
+    .ref-cell-sub {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Chip Pool */
+    .pool-group {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .pool-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xs);
+    }
+    .chip-list {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .chip-btn {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      text-align: left;
+      cursor: grab;
+      display: grid;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .chip-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .chip-btn.is-selected {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+    .chip-btn.is-tcp { border-left-color: var(--data-2); }
+    .chip-btn.is-pdu { border-left-color: var(--data-3); }
+    .chip-btn-title {
+      font-weight: 600;
+    }
+    .chip-btn-meta {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .chip-btn.is-selected .chip-btn-meta {
+      color: var(--on-primary-container);
+    }
+
+    /* Stage 3: Simulator */
+    .sim-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: var(--space-md);
+      background: var(--surface-container);
+      padding: var(--space-md);
+    }
+
+    .field-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .select-input {
+      height: 40px;
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      border-radius: var(--rounded);
+      cursor: pointer;
+    }
+
+    /* Topology SVG container */
+    .topology-box {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .topology-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      min-height: 185px;
+    }
+
+    .sim-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Step Question Card */
+    .step-card {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      border-top: var(--indicator);
+    }
+    .step-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+    }
+    .step-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded-full);
+    }
+    .step-title {
+      margin: 0;
+      font-size: var(--headline-size);
+      font-weight: 600;
+      line-height: 1.25;
+    }
+    .step-desc {
+      margin: 0;
+      color: var(--on-surface-variant);
+    }
+
+    .question-block {
+      background: var(--background);
+      padding: var(--space-md);
+      border-left: 2px solid var(--outline-variant);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .question-block.is-valid {
+      border-left: var(--indicator-positive);
+    }
+    .question-block.is-invalid {
+      border-left: var(--indicator-error);
+    }
+    .question-prompt {
+      font-weight: 600;
+      margin: 0;
+    }
+    .options-grid {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .option-btn {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .option-btn:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+    .option-btn.is-picked {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    .option-btn.is-correct {
+      background: var(--positive-container);
+      color: var(--on-positive-container);
+      border-color: var(--positive);
+      font-weight: 600;
+    }
+    .option-btn.is-wrong {
+      background: var(--error-container);
+      color: var(--on-error-container);
+      border-color: var(--error);
+    }
+
+    .mono-code {
+      font-family: var(--font-label);
+      font-size: 0.875em;
+    }
+
+    /* Routing Table Mini View */
+    .route-table-wrap {
+      background: var(--background);
+      padding: var(--space-sm) var(--space-md);
+      border: 1px solid var(--outline-variant);
+      overflow-x: auto;
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    .data-table th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-align: left;
+      padding: var(--space-sm);
+      border-bottom: var(--rule);
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+    .data-table td {
+      padding: var(--space-sm);
+      border-bottom: var(--rule);
+      vertical-align: top;
+    }
+    .data-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    .data-table tr.is-highlight {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Live Packet Inspector (Matryoshka) */
+    .inspector-card {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .pdu-nest {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .pdu-layer {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-left: 4px solid var(--outline);
+      padding: var(--space-sm) var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      transition: transform var(--dur-short) var(--ease-out), opacity var(--dur-short) var(--ease-out);
+    }
+    .pdu-layer.is-eth { border-left-color: var(--data-3); background: var(--data-3-bg); }
+    .pdu-layer.is-ip { border-left-color: var(--data-1); background: var(--data-1-bg); }
+    .pdu-layer.is-trans { border-left-color: var(--data-2); background: var(--data-2-bg); }
+    .pdu-layer.is-app { border-left-color: var(--data-4); background: var(--data-4-bg); }
+    .pdu-layer.is-bits {
+      border-left-color: var(--on-surface);
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+    }
+    .pdu-layer.is-changed {
+      box-shadow: inset 0 0 0 1px var(--warning);
+    }
+
+    .pdu-layer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+    }
+
+    .pdu-fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: var(--space-xs) var(--space-md);
+      font-size: 0.875rem;
+    }
+    .pdu-field-item {
+      display: flex;
+      flex-direction: column;
+    }
+    .pdu-field-k {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .pdu-field-v {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      color: var(--on-surface);
+      word-break: break-all;
+    }
+
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 0 var(--space-sm);
+      height: 22px;
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+    }
+    .tag-blue { background: var(--primary-container); color: var(--on-primary-container); }
+    .tag-green { background: var(--positive-container); color: var(--on-positive-container); }
+    .tag-warn { background: var(--warning-container); color: var(--on-warning-container); }
+
+    /* Reference Drawer / Details */
+    .ref-details {
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+    }
+    .ref-summary {
+      cursor: pointer;
+      font-weight: 600;
+      padding: var(--space-sm) 0;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 44px;
+    }
+    .ref-summary::-webkit-details-marker { display: none; }
+
+    .footer-note {
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Container & Responsive rules */
+    .card-wrapper { container-type: inline-size; }
+    @container (max-width: 680px) {
+      .sim-workspace { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (max-width: 900px) {
+      .trainer-split { grid-template-columns: minmax(0, 1fr); }
+      .sim-workspace { grid-template-columns: minmax(0, 1fr); }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-md);
+      }
+      .kpi-grid { grid-template-columns: minmax(0, 1fr); }
+      .matrix-head,
+      .osi-tcp-grid {
+        grid-template-columns: 2.5rem minmax(0, 1fr) minmax(0, 1fr);
+        gap: var(--space-xs);
+      }
+      .matrix-head.with-pdu,
+      .osi-tcp-grid.with-pdu {
+        grid-template-columns: 2.25rem minmax(0, 1fr) minmax(0, 0.85fr) minmax(0, 0.85fr);
+        gap: var(--space-xs);
+      }
+      .drop-slot, .ref-cell {
+        padding: var(--space-xs) var(--space-sm);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+<script>window.notebookAppApi={getAppState:()=>JSON.parse(localStorage.getItem('lab0')),setAppState:v=>localStorage.setItem('lab0',JSON.stringify(v))}</script><link rel="stylesheet" href="lab.css"></head>
+<body>
+  <main class="page-grid">
+    <!-- Header -->
+    <header class="page-header">
+      <div class="kicker">КОМПЬЮТЕРНЫЕ СЕТИ · ПРАКТИЧЕСКИЙ ТРЕНАЖЁР</div>
+      <h1 class="headline">Модели <strong>OSI и TCP/IP</strong>: инкапсуляция PDU и путь пакета</h1>
+      <p class="lede">
+        Расставьте уровни эталонной модели OSI/ISO и стека TCP/IP, сопоставьте им единицы данных (PDU), а затем проведите сообщение от браузера к серверу через маршрутизаторы, выбирая заголовки и отслеживая изменение адресов.
+      </p>
+      <div class="header-actions">
+        <div class="btn-row">
+          <button type="button" class="stage-tab is-active" id="tab-stage-1" onclick="switchStage(1)">
+            <span>1. Уровни OSI и TCP/IP</span>
+            <span class="stage-badge" id="badge-stage-1">0/11</span>
+          </button>
+          <button type="button" class="stage-tab" id="tab-stage-2" onclick="switchStage(2)">
+            <span>2. Сопоставление PDU</span>
+            <span class="stage-badge" id="badge-stage-2">0/5</span>
+          </button>
+          <button type="button" class="stage-tab" id="tab-stage-3" onclick="switchStage(3)">
+            <span>3. Путь сообщения</span>
+            <span class="stage-badge" id="badge-stage-3">Шаг 1/8</span>
+          </button>
+        </div>
+        <button type="button" class="btn btn-danger-ghost" id="btn-reset-all" onclick="handleResetAll(this)">
+          Сбросить прогресс
+        </button>
+      </div>
+    </header>
+
+    <!-- KPI Strip -->
+    <section class="kpi-grid" aria-label="Сводка прогресса">
+      <div class="kpi-tile is-active" id="kpi-tile-stages">
+        <span class="kpi-label">ОСВОЕНО ЭТАПОВ</span>
+        <span class="kpi-value" id="kpi-stages-val">0 / 3</span>
+        <span class="kpi-sub" id="kpi-stages-sub">Выполните все три задания</span>
+      </div>
+      <div class="kpi-tile">
+        <span class="kpi-label">ТОЧНОСТЬ ОТВЕТОВ</span>
+        <span class="kpi-value" id="kpi-accuracy-val">—</span>
+        <span class="kpi-sub" id="kpi-accuracy-sub">По результатам проверок</span>
+      </div>
+      <div class="kpi-tile">
+        <span class="kpi-label">ТЕКУЩИЙ PDU В КАНАЛЕ</span>
+        <span class="kpi-value" id="kpi-pdu-val">Данные</span>
+        <span class="kpi-sub" id="kpi-pdu-sub">Слой инкапсуляции</span>
+      </div>
+      <div class="kpi-tile">
+        <span class="kpi-label">ПОЛЕ TTL ПАКЕТА</span>
+        <span class="kpi-value" id="kpi-ttl-val">64</span>
+        <span class="kpi-sub" id="kpi-ttl-sub">−1 на каждом маршрутизаторе</span>
+      </div>
+    </section>
+
+    <!-- STAGE 1: OSI & TCP/IP -->
+    <section id="section-stage-1" aria-labelledby="heading-stage-1">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="heading-stage-1">Этап 1. Расставьте уровни моделей OSI/ISO и TCP/IP</h2>
+          <p class="section-sub">
+            Семь уровней OSI отображают передачу данных сверху вниз (от приложений до физических сигналов). В стеке TCP/IP (модель DoD) три верхних уровня объединены в один прикладной, а два нижних — в уровень доступа к сети. Выберите плашку справа (или перетащите её мышью) и поместите в нужную строку.
+          </p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" onclick="fillStage1Hint()">Показать образец</button>
+          <button type="button" class="btn btn-ghost" onclick="clearStage1()">Очистить</button>
+          <button type="button" class="btn btn-primary" onclick="checkStage1()">Проверить уровни</button>
+        </div>
+      </div>
+
+      <div id="stage1-feedback" class="notice hidden" role="status" aria-live="polite"></div>
+
+      <div class="trainer-split" style="margin-top: var(--space-md);">
+        <div class="panel">
+          <div class="matrix-head">
+            <span>УРОВ.</span>
+            <span>МОДЕЛЬ OSI/ISO (7 УРОВНЕЙ)</span>
+            <span>СТЕК TCP/IP · МОДЕЛЬ DoD (4 УРОВНЯ)</span>
+          </div>
+          <div class="osi-tcp-grid" id="stage1-grid"></div>
+        </div>
+
+        <div class="panel">
+          <div class="pool-group">
+            <div class="pool-title">УРОВНИ OSI/ISO (7 ШТ.) — НАЖМИТЕ ИЛИ ПЕРЕТАЩИТЕ</div>
+            <div class="chip-list" id="osi-pool"></div>
+          </div>
+          <div class="pool-group">
+            <div class="pool-title">УРОВНИ TCP/IP (4 ШТ.) — НАЖМИТЕ ИЛИ ПЕРЕТАЩИТЕ</div>
+            <div class="chip-list" id="tcpip-pool"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 2: PDU MATCHING -->
+    <section id="section-stage-2" class="hidden" aria-labelledby="heading-stage-2">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="heading-stage-2">Этап 2. Сопоставьте единицы данных (PDU) уровням</h2>
+          <p class="section-sub">
+            При инкапсуляции сверху вниз каждый уровень добавляет собственный заголовок, формируя новую протокольную единицу данных (PDU). Расставьте пять единиц — <strong>Данные, Сегмент, Пакет, Кадр, Биты</strong> — напротив соответствующих уровней.
+          </p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" onclick="fillStage2Hint()">Показать образец</button>
+          <button type="button" class="btn btn-ghost" onclick="clearStage2()">Очистить</button>
+          <button type="button" class="btn btn-primary" onclick="checkStage2()">Проверить PDU</button>
+        </div>
+      </div>
+
+      <div id="stage2-feedback" class="notice hidden" role="status" aria-live="polite"></div>
+
+      <div class="trainer-split" style="margin-top: var(--space-md);">
+        <div class="panel">
+          <div class="matrix-head with-pdu">
+            <span>УРОВ.</span>
+            <span>МОДЕЛЬ OSI/ISO</span>
+            <span>СТЕК TCP/IP</span>
+            <span>ЕДИНИЦА PDU</span>
+          </div>
+          <div class="osi-tcp-grid with-pdu" id="stage2-grid"></div>
+        </div>
+
+        <div class="panel">
+          <div class="pool-group">
+            <div class="pool-title">ПРОТОКОЛЬНЫЕ ЕДИНИЦЫ ДАННЫХ (PDU · 5 ШТ.)</div>
+            <div class="chip-list" id="pdu-pool"></div>
+          </div>
+          <div class="panel-nested">
+            <div class="kicker">ПАМЯТКА ПО ИНКАПСУЛЯЦИИ</div>
+            <p style="margin: var(--space-xs) 0 0 0; font-size: 0.875rem; color: var(--on-surface-variant);">
+              Инкапсуляция идёт сверху вниз: сначала формируются данные приложения, затем на транспортном уровне добавляется порт (TCP/UDP), на сетевом — IP-адреса, на канальном — заголовок MAC и концевик проверки ошибок (FCS), а физический уровень превращает всё в поток битов.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 3: PACKET JOURNEY -->
+    <section id="section-stage-3" class="hidden card-wrapper" aria-labelledby="heading-stage-3">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="heading-stage-3">Этап 3. Протащите сообщение от браузера к серверу</h2>
+          <p class="section-sub">
+            Соберите заголовки при отправке с ПК, проследите работу маршрутизаторов R1 и R2 (IP-адреса остаются прежними, MAC-адреса переписываются на каждом переходе, TTL уменьшается на 1) и выполните декапсуляцию на сервере.
+          </p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-ghost" onclick="restartSimulation()">Начать путь заново</button>
+        </div>
+      </div>
+
+      <!-- Scenario toolbar -->
+      <div class="sim-toolbar" style="margin-top: var(--space-md);">
+        <div class="field-group">
+          <label class="field-label" for="scenario-select">СЦЕНАРИЙ ПЕРЕДАЧИ ДАННЫХ</label>
+          <select id="scenario-select" class="select-input" onchange="changeScenario(this.value)">
+            <option value="http">HTTP-запрос веб-страницы (TCP, порт 80)</option>
+            <option value="dns">DNS-запрос IP-адреса домена (UDP, порт 53)</option>
+          </select>
+        </div>
+        <div class="btn-row">
+          <span class="tag-pill tag-blue" id="sim-hop-badge">Узел: Браузер (192.168.10.10)</span>
+          <span class="tag-pill tag-green" id="sim-progress-badge">Шаг 1 из 8</span>
+        </div>
+      </div>
+
+      <!-- Interactive Topology SVG -->
+      <div class="topology-box" style="margin-top: var(--space-sm);">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+          <span class="kicker">ТОПОЛОГИЯ СЕТИ: ПОДСЕТИ, ШЛЮЗ И МАРШРУТИЗАТОРЫ</span>
+          <span class="kicker">L2-КОММУТАТОР НЕ МЕНЯЕТ НИ MAC, НИ IP · L3-МАРШРУТИЗАТОР МЕНЯЕТ MAC И TTL</span>
+        </div>
+        <svg id="topology-svg" class="topology-svg" viewBox="0 0 960 205" role="img" aria-label="Схема сети: Браузер — R1 — R2 — Сервер">
+          <!-- Links -->
+          <line x1="120" y1="95" x2="360" y2="95" stroke="var(--outline)" stroke-width="2" />
+          <line x1="360" y1="95" x2="600" y2="95" stroke="var(--outline)" stroke-width="2" />
+          <line x1="600" y1="95" x2="840" y2="95" stroke="var(--outline)" stroke-width="2" />
+
+          <!-- Active link highlight -->
+          <line id="svg-link-1" x1="120" y1="95" x2="360" y2="95" stroke="var(--primary)" stroke-width="4" opacity="0" />
+          <line id="svg-link-2" x1="360" y1="95" x2="600" y2="95" stroke="var(--primary)" stroke-width="4" opacity="0" />
+          <line id="svg-link-3" x1="600" y1="95" x2="840" y2="95" stroke="var(--primary)" stroke-width="4" opacity="0" />
+
+          <!-- Subnet Labels -->
+          <text x="240" y="26" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11">Подсеть А: 192.168.10.0/24</text>
+          <text x="480" y="26" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11">Магистраль: 10.0.12.0/30</text>
+          <text x="720" y="26" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11">Подсеть Б: 203.0.113.0/24</text>
+
+          <!-- L2 Switch badge on first segment -->
+          <rect x="202" y="81" width="76" height="28" fill="var(--background)" stroke="var(--outline)" stroke-width="1.5" />
+          <text x="240" y="99" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="11" font-weight="600">SW1 (L2)</text>
+
+          <!-- Node 1: Browser -->
+          <g id="svg-node-browser">
+            <rect x="30" y="48" width="160" height="94" fill="var(--background)" stroke="var(--primary)" stroke-width="2" />
+            <text x="110" y="70" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-body)" font-size="13" font-weight="600">Браузер (ПК)</text>
+            <text x="110" y="92" text-anchor="middle" fill="var(--primary)" font-family="var(--font-label)" font-size="11">IP: 192.168.10.10</text>
+            <text x="110" y="110" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">MAC: 00:18:DE:C7:F3:FB</text>
+            <text x="110" y="128" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">Шлюз: 192.168.10.1</text>
+          </g>
+
+          <!-- Node 2: Router R1 -->
+          <g id="svg-node-r1">
+            <rect x="292" y="42" width="136" height="106" fill="var(--background)" stroke="var(--outline)" stroke-width="2" />
+            <text x="360" y="64" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-body)" font-size="13" font-weight="600">Маршрут. R1</text>
+            <text x="360" y="84" text-anchor="middle" fill="var(--data-2)" font-family="var(--font-label)" font-size="10">G0/0: 192.168.10.1</text>
+            <text x="360" y="98" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="9.5">MAC: ..3C:4D:01</text>
+            <text x="360" y="118" text-anchor="middle" fill="var(--data-2)" font-family="var(--font-label)" font-size="10">G0/1: 10.0.12.1</text>
+            <text x="360" y="132" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="9.5">MAC: ..3C:4D:02</text>
+          </g>
+
+          <!-- Node 3: Router R2 -->
+          <g id="svg-node-r2">
+            <rect x="532" y="42" width="136" height="106" fill="var(--background)" stroke="var(--outline)" stroke-width="2" />
+            <text x="600" y="64" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-body)" font-size="13" font-weight="600">Маршрут. R2</text>
+            <text x="600" y="84" text-anchor="middle" fill="var(--data-2)" font-family="var(--font-label)" font-size="10">G0/0: 10.0.12.2</text>
+            <text x="600" y="98" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="9.5">MAC: ..7A:8B:01</text>
+            <text x="600" y="118" text-anchor="middle" fill="var(--data-2)" font-family="var(--font-label)" font-size="10">G0/1: 203.0.113.1</text>
+            <text x="600" y="132" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="9.5">MAC: ..7A:8B:02</text>
+          </g>
+
+          <!-- Node 4: Server -->
+          <g id="svg-node-server">
+            <rect x="770" y="48" width="160" height="94" fill="var(--background)" stroke="var(--outline)" stroke-width="2" />
+            <text x="850" y="70" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-body)" font-size="13" font-weight="600" id="svg-server-label">Веб-сервер</text>
+            <text x="850" y="92" text-anchor="middle" fill="var(--primary)" font-family="var(--font-label)" font-size="11">IP: 203.0.113.50</text>
+            <text x="850" y="110" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">MAC: 00:99:AA:BB:CC:50</text>
+            <text x="850" y="128" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10" id="svg-server-port">Порт: 80 (HTTP)</text>
+          </g>
+
+          <!-- Moving Packet Token -->
+          <g id="svg-packet-token" style="transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);" transform="translate(110, 174)">
+            <rect x="-56" y="-16" width="112" height="32" fill="var(--primary)" />
+            <text id="svg-packet-label" x="0" y="4" text-anchor="middle" fill="var(--on-primary)" font-family="var(--font-label)" font-size="11" font-weight="600">PDU: Данные</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Stage 3 Interactive Workspace -->
+      <div class="sim-workspace" style="margin-top: var(--space-md);">
+        <!-- Left: Step Controller -->
+        <div class="step-card" id="sim-step-card">
+          <div class="step-header">
+            <span class="step-tag" id="step-level-tag">Уровень 7–5 · Прикладной</span>
+            <span class="kicker" id="step-direction-tag">ИНКАПСУЛЯЦИЯ ↓</span>
+          </div>
+          <h3 class="step-title" id="step-title">Загрузка шага…</h3>
+          <p class="step-desc" id="step-desc"></p>
+
+          <div id="step-routing-context" class="route-table-wrap hidden"></div>
+          <div id="step-questions" class="options-grid"></div>
+          <div id="step-feedback" class="notice hidden" role="status" aria-live="polite"></div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btn-step-submit" onclick="submitSimStep()">
+              Проверить и продолжить →
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Live Packet Inspector & Hop Table -->
+        <div class="inspector-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: var(--rule); padding-bottom: var(--space-xs);">
+            <span class="kicker">ИНСПЕКТОР КАДРА И ЗАГОЛОВКОВ (LIVE PDU)</span>
+            <span class="tag-pill tag-blue" id="inspector-pdu-tag">Данные</span>
+          </div>
+
+          <div class="pdu-nest" id="pdu-nest-container"></div>
+
+          <div style="border-top: var(--rule); padding-top: var(--space-sm); display: grid; gap: var(--space-xs);">
+            <span class="kicker">ЖУРНАЛ ПЕРЕХОДОВ (СРАВНЕНИЕ IP И MAC)</span>
+            <div class="route-table-wrap">
+              <table class="data-table" id="hop-history-table">
+                <thead>
+                  <tr>
+                    <th>Узел</th>
+                    <th>Src MAC → Dst MAC</th>
+                    <th>Src IP → Dst IP</th>
+                    <th>TTL</th>
+                  </tr>
+                </thead>
+                <tbody id="hop-history-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Collapsible Reference Guide -->
+    <details class="ref-details">
+      <summary class="ref-summary">
+        <span>Справочник: уровни, протоколы, инкапсуляция и NAT</span>
+        <span class="kicker">ОТКРЫТЬ / СКРЫТЬ</span>
+      </summary>
+      <div class="panel" style="margin-top: var(--space-sm);">
+        <div class="route-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>OSI</th>
+                <th>TCP/IP (DoD)</th>
+                <th>PDU</th>
+                <th>Адреса и ключевые протоколы</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono-code">7–5</td>
+                <td>Прикладной</td>
+                <td class="mono-code">Данные</td>
+                <td>HTTP (80), HTTPS (443), FTP (20/21), SSH/SFTP (22), DNS (53), DHCP.</td>
+              </tr>
+              <tr>
+                <td class="mono-code">4</td>
+                <td>Транспортный</td>
+                <td class="mono-code">Сегмент / Дейтаграмма</td>
+                <td>Порты служб. TCP (надёжная потоковая доставка, proto 6) и UDP (без соединения, proto 17).</td>
+              </tr>
+              <tr>
+                <td class="mono-code">3</td>
+                <td>Межсетевой (Интернет)</td>
+                <td class="mono-code">Пакет</td>
+                <td>IPv4-адреса, TTL, маршрутизация между сетями (маршрутизатор), ICMP, ARP.</td>
+              </tr>
+              <tr>
+                <td class="mono-code">2</td>
+                <td rowspan="2">Доступ к сети</td>
+                <td class="mono-code">Кадр (фрейм)</td>
+                <td>MAC-адреса в локальном сегменте, проверка ошибок (FCS), коммутаторы (SW), IEEE 802.3.</td>
+              </tr>
+              <tr>
+                <td class="mono-code">1</td>
+                <td class="mono-code">Биты</td>
+                <td>Витая пара, оптоволокно, коаксиальный кабель, Wi-Fi; передача сигналов.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin: 0; font-size: 0.875rem; color: var(--on-surface-variant);">
+          <strong>Примечание о NAT:</strong> внутри корпоративной или магистральной маршрутизации без трансляции адресов (как в данном тренажёре) IP-адреса источника и назначения остаются неизменными от отправителя до получателя, а переписываются только MAC-адреса на каждом переходе и уменьшается TTL. Если на границе сети с Интернетом включён NAT (RFC 1918: частные диапазоны <span class="mono-code">10.0.0.0/8</span>, <span class="mono-code">172.16.0.0/12</span>, <span class="mono-code">192.168.0.0/16</span>), граничный маршрутизатор дополнительно подменяет приватный IP-адрес и порт во временной таблице трансляции.
+        </p>
+      </div>
+    </details>
+
+    <footer class="footer-note">
+      <span>Источники материалов: учебные лекции и лабораторные работы №1–5 по курсу «Основы компьютерных сетей» (модели OSI/ISO и TCP/IP, структура пакета IPv4, команды <span class="mono-code">show ip route</span> и <span class="mono-code">netstat -r</span>, транспортный и прикладной уровни, технология NAT по RFC 1918).</span>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    /* ============================================================
+       DATA DEFINITIONS (backtick template literals for all strings)
+       ============================================================ */
+    const OSI_DATA = [
+      { id: `osi-7`, level: 7, name: `Прикладной уровень`, hint: `HTTP, FTP, DNS, DHCP — взаимодействие с ПО` },
+      { id: `osi-6`, level: 6, name: `Уровень представления`, hint: `Кодировка (ASCII, JPEG), структура, шифрование` },
+      { id: `osi-5`, level: 5, name: `Сеансовый уровень`, hint: `Установление, поддержание и разрыв сеанса` },
+      { id: `osi-4`, level: 4, name: `Транспортный уровень`, hint: `Порты служб, протоколы TCP и UDP` },
+      { id: `osi-3`, level: 3, name: `Сетевой уровень`, hint: `IP-адресация, маршрутизация, переходы (TTL)` },
+      { id: `osi-2`, level: 2, name: `Канальный уровень`, hint: `MAC-адреса в локальной сети, контроль ошибок` },
+      { id: `osi-1`, level: 1, name: `Физический уровень`, hint: `Сигналы, кабель, оптоволокно, радиоэфир` }
+    ];
+
+    const TCPIP_DATA = [
+      { id: `tcpip-app`, slot: `app`, name: `Прикладной уровень`, hint: `Объединяет уровни 7, 6 и 5 модели OSI` },
+      { id: `tcpip-trans`, slot: `trans`, name: `Транспортный уровень`, hint: `Соответствует 4-му уровню OSI (TCP/UDP)` },
+      { id: `tcpip-net`, slot: `net`, name: `Уровень сети Интернет`, hint: `Соответствует 3-му уровню OSI (IP, ICMP)` },
+      { id: `tcpip-link`, slot: `link`, name: `Уровень доступа к сети`, hint: `Объединяет уровни 2 и 1 модели OSI` }
+    ];
+
+    const PDU_DATA = [
+      { id: `pdu-data`, slot: `app`, name: `Данные`, hint: `Полезная нагрузка прикладных протоколов` },
+      { id: `pdu-seg`, slot: `trans`, name: `Сегмент (дейтаграмма)`, hint: `Данные + заголовок TCP (или UDP)` },
+      { id: `pdu-pkt`, slot: `net`, name: `Пакет`, hint: `Сегмент + заголовок IP (IPv4/IPv6)` },
+      { id: `pdu-frm`, slot: `link2`, name: `Кадр (фрейм)`, hint: `Пакет + заголовок MAC и концевик FCS` },
+      { id: `pdu-bit`, slot: `link1`, name: `Биты`, hint: `Двоичный поток электрических или световых импульсов` }
+    ];
+
+    const TCPIP_SLOTS = [
+      { slot: `app`, label: `TCP/IP · 3 верхних уровня OSI`, rowClass: `span-3`, expected: `tcpip-app` },
+      { slot: `trans`, label: `TCP/IP · уровень 4`, rowClass: ``, expected: `tcpip-trans` },
+      { slot: `net`, label: `TCP/IP · уровень 3`, rowClass: ``, expected: `tcpip-net` },
+      { slot: `link`, label: `TCP/IP · 2 нижних уровня OSI`, rowClass: `span-2`, expected: `tcpip-link` }
+    ];
+
+    const PDU_SLOTS = [
+      { slot: `app`, label: `PDU уровней 7–5`, rowClass: `span-3`, expected: `pdu-data` },
+      { slot: `trans`, label: `PDU уровня 4`, rowClass: ``, expected: `pdu-seg` },
+      { slot: `net`, label: `PDU уровня 3`, rowClass: ``, expected: `pdu-pkt` },
+      { slot: `link2`, label: `PDU уровня 2`, rowClass: ``, expected: `pdu-frm` },
+      { slot: `link1`, label: `PDU уровня 1`, rowClass: ``, expected: `pdu-bit` }
+    ];
+
+    const SCENARIOS = {
+      http: {
+        name: `HTTP-запрос веб-страницы`,
+        serverLabel: `Веб-сервер`,
+        serverPortText: `Порт: 80 (HTTP)`,
+        payload: `GET /index.html HTTP/1.1`,
+        transportProto: `TCP`,
+        protoNum: `6 (TCP)`,
+        srcPort: `51422`,
+        dstPort: `80`,
+        dstPortLabel: `80 (HTTP)`,
+        serverReply: `HTTP/1.1 200 OK (HTML-страница передана браузеру)`
+      },
+      dns: {
+        name: `DNS-запрос IP-адреса домена`,
+        serverLabel: `DNS-сервер`,
+        serverPortText: `Порт: 53 (DNS)`,
+        payload: `DNS Query: A example.com`,
+        transportProto: `UDP`,
+        protoNum: `17 (UDP)`,
+        srcPort: `58310`,
+        dstPort: `53`,
+        dstPortLabel: `53 (DNS)`,
+        serverReply: `DNS Response: example.com → 203.0.113.50`
+      }
+    };
+
+    /* ============================================================
+       APPLICATION STATE
+       ============================================================ */
+    let appState = {
+      activeStage: 1,
+      stage1Solved: false,
+      stage2Solved: false,
+      stage3Solved: false,
+      osiPlaced: {},       // { "7": "osi-7", ... }
+      tcpipPlaced: {},     // { "app": "tcpip-app", ... }
+      pduPlaced: {},       // { "app": "pdu-data", ... }
+      osiOrder: [],        // shuffled chip IDs
+      tcpipOrder: [],      // shuffled chip IDs
+      pduOrder: [],        // shuffled chip IDs
+      scenario: `http`,
+      simStep: 1,          // 1..8
+      stepAnswers: {},     // { stepNum: { qIndex: optionId } }
+      checksTotal: 0,
+      checksCorrect: 0
+    };
+
+    let selectedChip = null; // { group: 'osi'|'tcpip'|'pdu', id: string }
+    let stage1Checked = false;
+    let stage2Checked = false;
+    let currentStepSelections = {}; // temporary radio selections for current sim step
+
+    /* ============================================================
+       UTILITY FUNCTIONS
+       ============================================================ */
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = copy[i];
+        copy[i] = copy[j];
+        copy[j] = tmp;
+      }
+      return copy;
+    }
+
+    function ensureShuffledOrders() {
+      if (!Array.isArray(appState.osiOrder) || appState.osiOrder.length !== OSI_DATA.length) {
+        appState.osiOrder = shuffleArray(OSI_DATA.map((x) => x.id));
+      }
+      if (!Array.isArray(appState.tcpipOrder) || appState.tcpipOrder.length !== TCPIP_DATA.length) {
+        appState.tcpipOrder = shuffleArray(TCPIP_DATA.map((x) => x.id));
+      }
+      if (!Array.isArray(appState.pduOrder) || appState.pduOrder.length !== PDU_DATA.length) {
+        appState.pduOrder = shuffleArray(PDU_DATA.map((x) => x.id));
+      }
+    }
+
+    async function saveState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          await window.notebookAppApi.setAppState(appState);
+        }
+      } catch (err) {
+        // Ignore persistence errors silently in standalone mode
+      }
+    }
+
+    function updateKPIs() {
+      const doneCount = (appState.stage1Solved ? 1 : 0) + (appState.stage2Solved ? 1 : 0) + (appState.stage3Solved ? 1 : 0);
+      const stagesValEl = document.getElementById(`kpi-stages-val`);
+      const stagesSubEl = document.getElementById(`kpi-stages-sub`);
+      if (stagesValEl) stagesValEl.textContent = `${doneCount} / 3`;
+      if (stagesSubEl) {
+        stagesSubEl.textContent = doneCount === 3
+          ? `Все задания успешно пройдены`
+          : `Выполнено этапов: ${doneCount}`;
+      }
+
+      const accValEl = document.getElementById(`kpi-accuracy-val`);
+      const accSubEl = document.getElementById(`kpi-accuracy-sub`);
+      if (accValEl && accSubEl) {
+        if (appState.checksTotal === 0) {
+          accValEl.textContent = `—`;
+          accSubEl.textContent = `По результатам проверок`;
+        } else {
+          const pct = Math.round((appState.checksCorrect / appState.checksTotal) * 100);
+          accValEl.textContent = `${pct}%`;
+          accSubEl.textContent = `${appState.checksCorrect} из ${appState.checksTotal} верных проверок`;
+        }
+      }
+
+      const pduValEl = document.getElementById(`kpi-pdu-val`);
+      const pduSubEl = document.getElementById(`kpi-pdu-sub`);
+      const ttlValEl = document.getElementById(`kpi-ttl-val`);
+      const ttlSubEl = document.getElementById(`kpi-ttl-sub`);
+
+      let currentPdu = `Данные`;
+      let currentPduSub = `Прикладной уровень`;
+      let ttl = 64;
+      let ttlSub = `Исходное значение отправителя`;
+
+      if (appState.simStep === 2) {
+        currentPdu = SCENARIOS[appState.scenario].transportProto === `TCP` ? `Сегмент` : `Дейтаграмма`;
+        currentPduSub = `Уровень 4 (${SCENARIOS[appState.scenario].transportProto})`;
+      } else if (appState.simStep === 3) {
+        currentPdu = `Пакет`;
+        currentPduSub = `Уровень 3 (IPv4)`;
+      } else if (appState.simStep === 4) {
+        currentPdu = `Кадр → Биты`;
+        currentPduSub = `Уровни 2 и 1 (Ethernet)`;
+      } else if (appState.simStep === 5) {
+        currentPdu = `Пакет → Кадр`;
+        currentPduSub = `Маршрутизатор R1`;
+        ttl = 64;
+        ttlSub = `На R1 уменьшается до 63`;
+      } else if (appState.simStep === 6) {
+        currentPdu = `Пакет → Кадр`;
+        currentPduSub = `Маршрутизатор R2`;
+        ttl = 63;
+        ttlSub = `На R2 уменьшается до 62`;
+      } else if (appState.simStep >= 7) {
+        currentPdu = `Декапсуляция`;
+        currentPduSub = `Веб/DNS-сервер`;
+        ttl = 62;
+        ttlSub = `Доставлен за 2 перехода (64 → 62)`;
+      }
+
+      if (pduValEl) pduValEl.textContent = currentPdu;
+      if (pduSubEl) pduSubEl.textContent = currentPduSub;
+      if (ttlValEl) ttlValEl.textContent = String(ttl);
+      if (ttlSubEl) ttlSubEl.textContent = ttlSub;
+
+      // Update stage tabs & badges
+      const s1Count = Object.keys(appState.osiPlaced).length + Object.keys(appState.tcpipPlaced).length;
+      const s2Count = Object.keys(appState.pduPlaced).length;
+
+      const b1 = document.getElementById(`badge-stage-1`);
+      const b2 = document.getElementById(`badge-stage-2`);
+      const b3 = document.getElementById(`badge-stage-3`);
+      if (b1) b1.textContent = appState.stage1Solved ? `Готово` : `${s1Count}/11`;
+      if (b2) b2.textContent = appState.stage2Solved ? `Готово` : `${s2Count}/5`;
+      if (b3) b3.textContent = appState.stage3Solved ? `Готово` : `Шаг ${appState.simStep}/8`;
+
+      for (let idx = 1; idx <= 3; idx += 1) {
+        const tab = document.getElementById(`tab-stage-${idx}`);
+        const sec = document.getElementById(`section-stage-${idx}`);
+        if (tab) {
+          tab.classList.toggle(`is-active`, appState.activeStage === idx);
+          const isDone = (idx === 1 && appState.stage1Solved) || (idx === 2 && appState.stage2Solved) || (idx === 3 && appState.stage3Solved);
+          tab.classList.toggle(`is-done`, isDone);
+        }
+        if (sec) {
+          sec.classList.toggle(`hidden`, appState.activeStage !== idx);
+        }
+      }
+    }
+
+    /* ============================================================
+       STAGE NAVIGATION & GLOBAL RESET
+       ============================================================ */
+    function switchStage(stageNum) {
+      appState.activeStage = stageNum;
+      selectedChip = null;
+      renderAll();
+      saveState();
+    }
+
+    function handleResetAll(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Нажмите ещё раз для сброса`;
+        setTimeout(() => {
+          if (btn && btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Сбросить прогресс`;
+          }
+        }, 4000);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `Сбросить прогресс`;
+
+      appState = {
+        activeStage: 1,
+        stage1Solved: false,
+        stage2Solved: false,
+        stage3Solved: false,
+        osiPlaced: {},
+        tcpipPlaced: {},
+        pduPlaced: {},
+        osiOrder: shuffleArray(OSI_DATA.map((x) => x.id)),
+        tcpipOrder: shuffleArray(TCPIP_DATA.map((x) => x.id)),
+        pduOrder: shuffleArray(PDU_DATA.map((x) => x.id)),
+        scenario: appState.scenario,
+        simStep: 1,
+        stepAnswers: {},
+        checksTotal: 0,
+        checksCorrect: 0
+      };
+      selectedChip = null;
+      stage1Checked = false;
+      stage2Checked = false;
+      currentStepSelections = {};
+      hideNotice(`stage1-feedback`);
+      hideNotice(`stage2-feedback`);
+      renderAll();
+      saveState();
+    }
+
+    function showNotice(id, type, html) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = `notice is-${type}`;
+      el.innerHTML = html;
+      el.classList.remove(`hidden`);
+    }
+
+    function hideNotice(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = `notice hidden`;
+      el.innerHTML = ``;
+    }
+
+    /* ============================================================
+       STAGE 1: OSI & TCP/IP BUILDER
+       ============================================================ */
+    function renderStage1() {
+      const grid = document.getElementById(`stage1-grid`);
+      const osiPool = document.getElementById(`osi-pool`);
+      const tcpPool = document.getElementById(`tcpip-pool`);
+      if (!grid || !osiPool || !tcpPool) return;
+
+      grid.innerHTML = ``;
+      const placedOsiIds = new Set(Object.values(appState.osiPlaced));
+      const placedTcpIds = new Set(Object.values(appState.tcpipPlaced));
+
+      for (let lvl = 7; lvl >= 1; lvl -= 1) {
+        const rowIndex = 8 - lvl;
+        const numCell = document.createElement(`div`);
+        numCell.className = `level-num-cell`;
+        numCell.style.gridColumn = `1`;
+        numCell.style.gridRow = String(rowIndex);
+        numCell.innerHTML = `<span>L${lvl}</span>`;
+        grid.appendChild(numCell);
+
+        // OSI slot
+        const osiKey = String(lvl);
+        const osiId = appState.osiPlaced[osiKey];
+        const osiItem = OSI_DATA.find((x) => x.id === osiId);
+        const osiBtn = document.createElement(`button`);
+        osiBtn.type = `button`;
+        osiBtn.className = `drop-slot`;
+        osiBtn.style.gridColumn = `2`;
+        osiBtn.style.gridRow = String(rowIndex);
+        osiBtn.dataset.group = `osi`;
+        osiBtn.dataset.slot = osiKey;
+
+        if (selectedChip && selectedChip.group === `osi`) {
+          osiBtn.classList.add(`is-drop-ready`);
+        }
+        if (osiItem) {
+          osiBtn.classList.add(`is-filled`);
+          if (stage1Checked) {
+            const ok = osiItem.level === lvl;
+            osiBtn.classList.add(ok ? `is-correct` : `is-wrong`);
+          }
+          osiBtn.innerHTML = `
+            <div class="slot-value">
+              <span>${osiItem.name}</span>
+              <span class="kicker">${stage1Checked ? (osiItem.level === lvl ? `Верно` : `Не на своём месте`) : `Убрать ×`}</span>
+            </div>
+            <div class="slot-hint">${osiItem.hint}</div>
+          `;
+        } else {
+          osiBtn.innerHTML = `<span class="slot-placeholder">Поместите уровень ${lvl} OSI</span>`;
+        }
+
+        osiBtn.onclick = function() { handleSlotClick(`osi`, osiKey); };
+        attachDragTarget(osiBtn, `osi`, osiKey);
+        grid.appendChild(osiBtn);
+
+        // TCP/IP spanning slots on specific rows
+        const tcpCfg = TCPIP_SLOTS.find((c) => {
+          if (c.slot === `app`) return lvl === 7;
+          if (c.slot === `trans`) return lvl === 4;
+          if (c.slot === `net`) return lvl === 3;
+          if (c.slot === `link`) return lvl === 2;
+          return false;
+        });
+
+        if (tcpCfg) {
+          const tcpId = appState.tcpipPlaced[tcpCfg.slot];
+          const tcpItem = TCPIP_DATA.find((x) => x.id === tcpId);
+          const tcpBtn = document.createElement(`button`);
+          tcpBtn.type = `button`;
+          tcpBtn.className = `drop-slot ${tcpCfg.rowClass}`;
+          tcpBtn.style.gridColumn = `3`;
+          tcpBtn.dataset.group = `tcpip`;
+          tcpBtn.dataset.slot = tcpCfg.slot;
+
+          if (selectedChip && selectedChip.group === `tcpip`) {
+            tcpBtn.classList.add(`is-drop-ready`);
+          }
+          if (tcpItem) {
+            tcpBtn.classList.add(`is-filled`);
+            if (stage1Checked) {
+              const ok = tcpItem.id === tcpCfg.expected;
+              tcpBtn.classList.add(ok ? `is-correct` : `is-wrong`);
+            }
+            tcpBtn.innerHTML = `
+              <div class="slot-value">
+                <span>${tcpItem.name}</span>
+                <span class="kicker">${stage1Checked ? (tcpItem.id === tcpCfg.expected ? `Верно` : `Ошибка`) : `Убрать ×`}</span>
+              </div>
+              <div class="slot-hint">${tcpItem.hint}</div>
+            `;
+          } else {
+            tcpBtn.innerHTML = `<span class="slot-placeholder">${tcpCfg.label}</span>`;
+          }
+
+          tcpBtn.onclick = function() { handleSlotClick(`tcpip`, tcpCfg.slot); };
+          attachDragTarget(tcpBtn, `tcpip`, tcpCfg.slot);
+          grid.appendChild(tcpBtn);
+        }
+      }
+
+      // Render pools
+      osiPool.innerHTML = ``;
+      appState.osiOrder.forEach((id) => {
+        if (placedOsiIds.has(id)) return;
+        const item = OSI_DATA.find((x) => x.id === id);
+        if (!item) return;
+        osiPool.appendChild(createChipButton(`osi`, item));
+      });
+      if (osiPool.children.length === 0) {
+        osiPool.innerHTML = `<div class="slot-hint">Все 7 уровней OSI размещены в таблице.</div>`;
+      }
+
+      tcpPool.innerHTML = ``;
+      appState.tcpipOrder.forEach((id) => {
+        if (placedTcpIds.has(id)) return;
+        const item = TCPIP_DATA.find((x) => x.id === id);
+        if (!item) return;
+        tcpPool.appendChild(createChipButton(`tcpip`, item));
+      });
+      if (tcpPool.children.length === 0) {
+        tcpPool.innerHTML = `<div class="slot-hint">Все 4 уровня TCP/IP размещены в таблице.</div>`;
+      }
+    }
+
+    function createChipButton(group, item) {
+      const btn = document.createElement(`button`);
+      btn.type = `button`;
+      btn.className = `chip-btn`;
+      if (group === `tcpip`) btn.classList.add(`is-tcp`);
+      if (group === `pdu`) btn.classList.add(`is-pdu`);
+      if (selectedChip && selectedChip.group === group && selectedChip.id === item.id) {
+        btn.classList.add(`is-selected`);
+      }
+      btn.draggable = true;
+      btn.innerHTML = `
+        <span class="chip-btn-title">${item.name}</span>
+        <span class="chip-btn-meta">${item.hint}</span>
+      `;
+      btn.onclick = function() {
+        if (selectedChip && selectedChip.group === group && selectedChip.id === item.id) {
+          selectedChip = null;
+        } else {
+          selectedChip = { group, id: item.id };
+        }
+        if (group === `pdu`) renderStage2();
+        else renderStage1();
+      };
+      btn.ondragstart = function(e) {
+        selectedChip = { group, id: item.id };
+        if (e.dataTransfer) {
+          e.dataTransfer.setData(`text/plain`, `${group}:${item.id}`);
+          e.dataTransfer.effectAllowed = `move`;
+        }
+      };
+      btn.ondragend = function() {
+        if (selectedChip && selectedChip.group === group && selectedChip.id === item.id) {
+          selectedChip = null;
+        }
+      };
+      return btn;
+    }
+
+    function attachDragTarget(el, group, slot) {
+      el.ondragover = function(e) {
+        if (selectedChip && selectedChip.group === group) {
+          e.preventDefault();
+        }
+      };
+      el.ondrop = function(e) {
+        e.preventDefault();
+        if (selectedChip && selectedChip.group === group) {
+          const chipId = selectedChip.id;
+          selectedChip = null;
+          placeChip(group, slot, chipId);
+        }
+      };
+    }
+
+    function placeChip(group, slot, id) {
+      if (group === `osi`) {
+        stage1Checked = false;
+        // Remove id from any other slot first
+        Object.keys(appState.osiPlaced).forEach((k) => {
+          if (appState.osiPlaced[k] === id) delete appState.osiPlaced[k];
+        });
+        appState.osiPlaced[slot] = id;
+        hideNotice(`stage1-feedback`);
+        renderStage1();
+      } else if (group === `tcpip`) {
+        stage1Checked = false;
+        Object.keys(appState.tcpipPlaced).forEach((k) => {
+          if (appState.tcpipPlaced[k] === id) delete appState.tcpipPlaced[k];
+        });
+        appState.tcpipPlaced[slot] = id;
+        hideNotice(`stage1-feedback`);
+        renderStage1();
+      } else if (group === `pdu`) {
+        stage2Checked = false;
+        Object.keys(appState.pduPlaced).forEach((k) => {
+          if (appState.pduPlaced[k] === id) delete appState.pduPlaced[k];
+        });
+        appState.pduPlaced[slot] = id;
+        hideNotice(`stage2-feedback`);
+        renderStage2();
+      }
+      updateKPIs();
+      saveState();
+    }
+
+    function handleSlotClick(group, slot) {
+      const store = group === `osi` ? appState.osiPlaced : (group === `tcpip` ? appState.tcpipPlaced : appState.pduPlaced);
+      if (selectedChip && selectedChip.group === group) {
+        const chipId = selectedChip.id;
+        selectedChip = null;
+        placeChip(group, slot, chipId);
+        return;
+      }
+      if (store[slot]) {
+        delete store[slot];
+        if (group === `pdu`) {
+          stage2Checked = false;
+          hideNotice(`stage2-feedback`);
+          renderStage2();
+        } else {
+          stage1Checked = false;
+          hideNotice(`stage1-feedback`);
+          renderStage1();
+        }
+        updateKPIs();
+        saveState();
+      }
+    }
+
+    function checkStage1() {
+      const osiCount = Object.keys(appState.osiPlaced).length;
+      const tcpCount = Object.keys(appState.tcpipPlaced).length;
+      if (osiCount < 7 || tcpCount < 4) {
+        showNotice(`stage1-feedback`, `warning`, `<span>Заполнены не все ячейки: разместите все 7 уровней OSI и 4 уровня TCP/IP (${osiCount}/7 OSI, ${tcpCount}/4 TCP/IP).</span>`);
+        return;
+      }
+
+      stage1Checked = true;
+      let correct = 0;
+      for (let lvl = 7; lvl >= 1; lvl -= 1) {
+        if (appState.osiPlaced[String(lvl)] === `osi-${lvl}`) correct += 1;
+      }
+      TCPIP_SLOTS.forEach((cfg) => {
+        if (appState.tcpipPlaced[cfg.slot] === cfg.expected) correct += 1;
+      });
+
+      appState.checksTotal += 1;
+      if (correct === 11) {
+        appState.checksCorrect += 1;
+        appState.stage1Solved = true;
+        showNotice(`stage1-feedback`, `positive`, `
+          <span><strong>Отлично!</strong> Все 7 уровней OSI и 4 уровня стека TCP/IP расставлены точно.</span>
+          <button type="button" class="btn btn-primary" onclick="switchStage(2)">Перейти к этапу 2: PDU →</button>
+        `);
+      } else {
+        appState.stage1Solved = false;
+        showNotice(`stage1-feedback`, `error`, `<span>Верно расставлено <strong>${correct} из 11</strong> позиций. Красные ячейки можно убрать кликом и переставить заново.</span>`);
+      }
+
+      renderStage1();
+      updateKPIs();
+      saveState();
+    }
+
+    function fillStage1Hint() {
+      for (let lvl = 1; lvl <= 7; lvl += 1) {
+        appState.osiPlaced[String(lvl)] = `osi-${lvl}`;
+      }
+      TCPIP_SLOTS.forEach((cfg) => {
+        appState.tcpipPlaced[cfg.slot] = cfg.expected;
+      });
+      stage1Checked = true;
+      appState.stage1Solved = true;
+      selectedChip = null;
+      showNotice(`stage1-feedback`, `positive`, `
+        <span>Загружена эталонная схема OSI/ISO и TCP/IP. Переходите к сопоставлению PDU.</span>
+        <button type="button" class="btn btn-primary" onclick="switchStage(2)">Перейти к этапу 2: PDU →</button>
+      `);
+      renderStage1();
+      updateKPIs();
+      saveState();
+    }
+
+    function clearStage1() {
+      appState.osiPlaced = {};
+      appState.tcpipPlaced = {};
+      appState.stage1Solved = false;
+      stage1Checked = false;
+      selectedChip = null;
+      hideNotice(`stage1-feedback`);
+      renderStage1();
+      updateKPIs();
+      saveState();
+    }
+
+    /* ============================================================
+       STAGE 2: PDU MATCHING
+       ============================================================ */
+    function renderStage2() {
+      const grid = document.getElementById(`stage2-grid`);
+      const pduPool = document.getElementById(`pdu-pool`);
+      if (!grid || !pduPool) return;
+
+      grid.innerHTML = ``;
+      const placedPduIds = new Set(Object.values(appState.pduPlaced));
+
+      for (let lvl = 7; lvl >= 1; lvl -= 1) {
+        const rowIndex = 8 - lvl;
+        const numCell = document.createElement(`div`);
+        numCell.className = `level-num-cell`;
+        numCell.style.gridColumn = `1`;
+        numCell.style.gridRow = String(rowIndex);
+        numCell.textContent = `L${lvl}`;
+        grid.appendChild(numCell);
+
+        // Static reference OSI cell
+        const osiItem = OSI_DATA.find((x) => x.level === lvl);
+        const osiRef = document.createElement(`div`);
+        osiRef.className = `ref-cell`;
+        osiRef.style.gridColumn = `2`;
+        osiRef.style.gridRow = String(rowIndex);
+        osiRef.innerHTML = `
+          <span class="ref-cell-title">${osiItem ? osiItem.name : ``}</span>
+          <span class="ref-cell-sub">${osiItem ? osiItem.hint : ``}</span>
+        `;
+        grid.appendChild(osiRef);
+
+        // Static reference TCP/IP cell
+        const tcpCfg = TCPIP_SLOTS.find((c) => {
+          if (c.slot === `app`) return lvl === 7;
+          if (c.slot === `trans`) return lvl === 4;
+          if (c.slot === `net`) return lvl === 3;
+          if (c.slot === `link`) return lvl === 2;
+          return false;
+        });
+        if (tcpCfg) {
+          const tcpItem = TCPIP_DATA.find((x) => x.id === tcpCfg.expected);
+          const tcpRef = document.createElement(`div`);
+          tcpRef.className = `ref-cell is-tcp ${tcpCfg.rowClass}`;
+          tcpRef.style.gridColumn = `3`;
+          tcpRef.innerHTML = `
+            <span class="ref-cell-title">${tcpItem ? tcpItem.name : ``}</span>
+            <span class="ref-cell-sub">${tcpItem ? tcpItem.hint : ``}</span>
+          `;
+          grid.appendChild(tcpRef);
+        }
+
+        // Interactive PDU slot
+        const pduCfg = PDU_SLOTS.find((c) => {
+          if (c.slot === `app`) return lvl === 7;
+          if (c.slot === `trans`) return lvl === 4;
+          if (c.slot === `net`) return lvl === 3;
+          if (c.slot === `link2`) return lvl === 2;
+          if (c.slot === `link1`) return lvl === 1;
+          return false;
+        });
+        if (pduCfg) {
+          const pduId = appState.pduPlaced[pduCfg.slot];
+          const pduItem = PDU_DATA.find((x) => x.id === pduId);
+          const pduBtn = document.createElement(`button`);
+          pduBtn.type = `button`;
+          pduBtn.className = `drop-slot ${pduCfg.rowClass}`;
+          pduBtn.style.gridColumn = `4`;
+          pduBtn.dataset.group = `pdu`;
+          pduBtn.dataset.slot = pduCfg.slot;
+
+          if (selectedChip && selectedChip.group === `pdu`) {
+            pduBtn.classList.add(`is-drop-ready`);
+          }
+          if (pduItem) {
+            pduBtn.classList.add(`is-filled`);
+            if (stage2Checked) {
+              const ok = pduItem.id === pduCfg.expected;
+              pduBtn.classList.add(ok ? `is-correct` : `is-wrong`);
+            }
+            pduBtn.innerHTML = `
+              <div class="slot-value">
+                <span>${pduItem.name}</span>
+                <span class="kicker">${stage2Checked ? (pduItem.id === pduCfg.expected ? `Верно` : `Ошибка`) : `Убрать ×`}</span>
+              </div>
+              <div class="slot-hint">${pduItem.hint}</div>
+            `;
+          } else {
+            pduBtn.innerHTML = `<span class="slot-placeholder">${pduCfg.label}</span>`;
+          }
+
+          pduBtn.onclick = function() { handleSlotClick(`pdu`, pduCfg.slot); };
+          attachDragTarget(pduBtn, `pdu`, pduCfg.slot);
+          grid.appendChild(pduBtn);
+        }
+      }
+
+      // PDU pool
+      pduPool.innerHTML = ``;
+      appState.pduOrder.forEach((id) => {
+        if (placedPduIds.has(id)) return;
+        const item = PDU_DATA.find((x) => x.id === id);
+        if (!item) return;
+        pduPool.appendChild(createChipButton(`pdu`, item));
+      });
+      if (pduPool.children.length === 0) {
+        pduPool.innerHTML = `<div class="slot-hint">Все 5 единиц PDU размещены. Нажмите «Проверить PDU».</div>`;
+      }
+    }
+
+    function checkStage2() {
+      const count = Object.keys(appState.pduPlaced).length;
+      if (count < 5) {
+        showNotice(`stage2-feedback`, `warning`, `<span>Разместите все 5 единиц данных PDU (${count}/5).</span>`);
+        return;
+      }
+
+      stage2Checked = true;
+      let correct = 0;
+      PDU_SLOTS.forEach((cfg) => {
+        if (appState.pduPlaced[cfg.slot] === cfg.expected) correct += 1;
+      });
+
+      appState.checksTotal += 1;
+      if (correct === 5) {
+        appState.checksCorrect += 1;
+        appState.stage2Solved = true;
+        showNotice(`stage2-feedback`, `positive`, `
+          <span><strong>Верно!</strong> Цепочка инкапсуляции собрана: Данные → Сегмент → Пакет → Кадр → Биты.</span>
+          <button type="button" class="btn btn-primary" onclick="switchStage(3)">Перейти к этапу 3: путь сообщения →</button>
+        `);
+      } else {
+        appState.stage2Solved = false;
+        showNotice(`stage2-feedback`, `error`, `<span>Верно сопоставлено <strong>${correct} из 5</strong> единиц PDU. Исправьте красные слоты.</span>`);
+      }
+
+      renderStage2();
+      updateKPIs();
+      saveState();
+    }
+
+    function fillStage2Hint() {
+      PDU_SLOTS.forEach((cfg) => {
+        appState.pduPlaced[cfg.slot] = cfg.expected;
+      });
+      stage2Checked = true;
+      appState.stage2Solved = true;
+      selectedChip = null;
+      showNotice(`stage2-feedback`, `positive`, `
+        <span>Загружено эталонное сопоставление PDU. Переходите к прохождению сообщения по сети.</span>
+        <button type="button" class="btn btn-primary" onclick="switchStage(3)">Перейти к этапу 3: путь сообщения →</button>
+      `);
+      renderStage2();
+      updateKPIs();
+      saveState();
+    }
+
+    function clearStage2() {
+      appState.pduPlaced = {};
+      appState.stage2Solved = false;
+      stage2Checked = false;
+      selectedChip = null;
+      hideNotice(`stage2-feedback`);
+      renderStage2();
+      updateKPIs();
+      saveState();
+    }
+
+    /* ============================================================
+       STAGE 3: PACKET JOURNEY SIMULATOR
+       ============================================================ */
+    function getSimSteps() {
+      const sc = SCENARIOS[appState.scenario];
+      const isHttp = appState.scenario === `http`;
+
+      return [
+        {
+          step: 1,
+          nodeLabel: `Браузер (192.168.10.10)`,
+          levelTag: `Уровень 7–5 · Прикладной`,
+          dirTag: `ИНКАПСУЛЯЦИЯ ↓`,
+          title: `Формирование прикладного запроса`,
+          desc: `Пользователь запускает ${sc.name.toLowerCase()}. В программе формируется полезная нагрузка: «${sc.payload}».`,
+          routingContext: null,
+          questions: [
+            {
+              prompt: `Какая единица данных (PDU) передаётся с прикладного уровня вниз на транспортный?`,
+              options: [
+                { id: `data`, label: `Данные (полезная нагрузка приложения)`, correct: true },
+                { id: `frame`, label: `Кадр Ethernet с MAC-адресами`, correct: false },
+                { id: `bits`, label: `Поток битов физического уровня`, correct: false }
+              ],
+              errorHint: `На прикладном уровне ещё нет ни MAC-адресов, ни битов — только исходные данные приложения.`
+            }
+          ],
+          buttonText: `Передать на транспортный уровень ↓`
+        },
+        {
+          step: 2,
+          nodeLabel: `Браузер (192.168.10.10)`,
+          levelTag: `Уровень 4 · Транспортный`,
+          dirTag: `ИНКАПСУЛЯЦИЯ ↓`,
+          title: `Добавление транспортного заголовка`,
+          desc: isHttp
+            ? `Веб-страница должна дойти целиком и без потерь, поэтому требуется протокол с установлением соединения и проверкой доставки.`
+            : `DNS-запрос — короткое одиночное сообщение, где важна скорость обмена без долгого рукопожатия.`,
+          routingContext: null,
+          questions: [
+            {
+              prompt: `Какой заголовок добавляется на транспортном уровне для этого сценария?`,
+              options: [
+                { id: `tcp`, label: `TCP (надёжный поток с установлением соединения)`, correct: isHttp },
+                { id: `udp`, label: `UDP (быстрая дейтаграмма без установления соединения)`, correct: !isHttp },
+                { id: `ip`, label: `IPv4 (маршрутизируемый заголовок)`, correct: false },
+                { id: `eth`, label: `Ethernet (кадр канального уровня)`, correct: false }
+              ],
+              errorHint: isHttp
+                ? `Для HTTP используется надёжный протокол TCP (с установлением соединения).`
+                : `Для классического короткого DNS-запроса используется дейтаграммный протокол UDP без установления соединения.`
+            },
+            {
+              prompt: `Какой номер порта назначения следует записать в транспортный заголовок?`,
+              options: [
+                { id: `p80`, label: `80 — стандартный порт HTTP`, correct: isHttp },
+                { id: `p53`, label: `53 — стандартный порт службы DNS`, correct: !isHttp },
+                { id: `p21`, label: `21 — порт команд протокола FTP`, correct: false }
+              ],
+              errorHint: isHttp
+                ? `Веб-сервер HTTP по умолчанию слушает порт 80.`
+                : `Служба DNS принимает запросы на порту 53.`
+            }
+          ],
+          buttonText: `Добавить ${sc.transportProto} и перейти на сетевой уровень ↓`
+        },
+        {
+          step: 3,
+          nodeLabel: `Браузер (192.168.10.10)`,
+          levelTag: `Уровень 3 · Сетевой (Интернет)`,
+          dirTag: `ИНКАПСУЛЯЦИЯ ↓`,
+          title: `Логическая IP-адресация пакета`,
+          desc: `Сетевой уровень упаковывает ${isHttp ? `сегмент TCP` : `дейтаграмму UDP`} в пакет и указывает логические адреса отправителя и конечного получателя.`,
+          routingContext: null,
+          questions: [
+            {
+              prompt: `Какой заголовок добавляется на сетевом уровне?`,
+              options: [
+                { id: `ip`, label: `IPv4 (заголовок с IP-адресами, TTL и кодом протокола)`, correct: true },
+                { id: `eth`, label: `Ethernet (заголовок с MAC-адресами)`, correct: false },
+                { id: `tcp`, label: `TCP / UDP (порты приложений)`, correct: false }
+              ],
+              errorHint: `На 3-м (сетевом) уровне добавляется заголовок протокола IP (IPv4).`
+            },
+            {
+              prompt: `Какие IP-адреса указываются в заголовке IPv4 при отправке?`,
+              options: [
+                { id: `end2end`, label: `Src: 192.168.10.10 (Браузер) → Dst: 203.0.113.50 (конечный Сервер)`, correct: true },
+                { id: `gw`, label: `Src: 192.168.10.10 (Браузер) → Dst: 192.168.10.1 (шлюз R1)`, correct: false }
+              ],
+              errorHint: `В заголовке IP всегда указывается IP-адрес конечного получателя (203.0.113.50), а адрес шлюза 192.168.10.1 используется только для определения MAC-адреса следующего узла!`
+            }
+          ],
+          buttonText: `Сформировать пакет IP и перейти на канальный уровень ↓`
+        },
+        {
+          step: 4,
+          nodeLabel: `Браузер (192.168.10.10)`,
+          levelTag: `Уровень 2–1 · Канальный и Физический`,
+          dirTag: `ИНКАПСУЛЯЦИЯ И ПЕРЕДАЧА →`,
+          title: `Упаковка в кадр и выбор MAC шлюза`,
+          desc: `Компьютер сравнивает IP назначения (203.0.113.50) со своей маской 255.255.255.0 и понимает, что сервер находится в другой сети. По протоколу ARP определяется MAC-адрес следующего шага.`,
+          routingContext: null,
+          questions: [
+            {
+              prompt: `Какой заголовок (и концевик FCS) добавляется на канальном уровне?`,
+              options: [
+                { id: `eth`, label: `Ethernet (L2-заголовок с MAC-адресами + концевик FCS)`, correct: true },
+                { id: `ip`, label: `Повторный заголовок IPv4`, correct: false },
+                { id: `tcp`, label: `Заголовок TCP`, correct: false }
+              ],
+              errorHint: `Канальный уровень оборачивает IP-пакет в кадр Ethernet (MAC-заголовок + контрольный концевик FCS).`
+            },
+            {
+              prompt: `Какой MAC-адрес назначения (Dst MAC) нужно указать в кадре, чтобы пакет вышел из подсети А?`,
+              options: [
+                { id: `mac-r1`, label: `00:1A:2B:3C:4D:01 — MAC входного интерфейса G0/0 шлюза R1`, correct: true },
+                { id: `mac-srv`, label: `00:99:AA:BB:CC:50 — MAC конечного сервера в подсети Б`, correct: false }
+              ],
+              errorHint: `MAC-адрес действует только в пределах одной локальной сети! Компьютер отправляет кадр на MAC своего шлюза по умолчанию (R1), чтобы тот маршрутизировал пакет дальше.`
+            }
+          ],
+          buttonText: `Отправить биты по кабелю к маршрутизатору R1 →`
+        },
+        {
+          step: 5,
+          nodeLabel: `Маршрутизатор R1`,
+          levelTag: `Переход 1 · Маршрутизация на R1`,
+          dirTag: `L2 → L3 → L2 НА R1`,
+          title: `Обработка пакета на маршрутизаторе R1`,
+          desc: `R1 получил кадр через SW1, снял заголовок Ethernet, проверил Dst IP (203.0.113.50) в таблице маршрутизации и отправляет пакет на следующий переход — R2 (10.0.12.2) через интерфейс G0/1.`,
+          routingContext: {
+            title: `Таблица маршрутизации R1 (фрагмент show ip route)`,
+            rows: [
+              { net: `192.168.10.0/24`, via: `Напрямую (Directly connected)`, iface: `G0/0`, active: false },
+              { net: `10.0.12.0/30`, via: `Напрямую (Directly connected)`, iface: `G0/1`, active: false },
+              { net: `203.0.113.0/24`, via: `через 10.0.12.2 (R2)`, iface: `G0/1`, active: true }
+            ]
+          },
+          questions: [
+            {
+              prompt: `Что происходит с IP-адресами (192.168.10.10 и 203.0.113.50) при прохождении через R1?`,
+              options: [
+                { id: `ip-same`, label: `IP-адреса источника и назначения НЕ меняются`, correct: true },
+                { id: `ip-change`, label: `IP-адреса заменяются на адреса интерфейсов маршрутизатора R1`, correct: false }
+              ],
+              errorHint: `В классической маршрутизации IP-адреса источника и назначения сохраняются неизменными на всём пути от отправителя до получателя.`
+            },
+            {
+              prompt: `Что происходит с MAC-адресами при формировании нового кадра для канала R1 → R2?`,
+              options: [
+                { id: `mac-rewrite`, label: `MAC переписываются: Src = R1 G0/1 (..4D:02), Dst = R2 G0/0 (..8B:01)`, correct: true },
+                { id: `mac-same`, label: `MAC-адреса остаются прежними (Браузер → R1 G0/0)`, correct: false }
+              ],
+              errorHint: `На каждом переходе через маршрутизатор старый кадр Ethernet отбрасывается и создаётся новый кадр с MAC-адресами текущего участка пути!`
+            },
+            {
+              prompt: `Как изменяется значение поля TTL в заголовке IPv4 на маршрутизаторе R1?`,
+              options: [
+                { id: `ttl-dec`, label: `Уменьшается на единицу: 64 → 63`, correct: true },
+                { id: `ttl-same`, label: `Остаётся прежним: 64`, correct: false }
+              ],
+              errorHint: `Каждый маршрутизатор уменьшает TTL на 1, чтобы пакет не зациклился в сети при ошибке маршрутизации.`
+            }
+          ],
+          buttonText: `Передать новый кадр к маршрутизатору R2 →`
+        },
+        {
+          step: 6,
+          nodeLabel: `Маршрутизатор R2`,
+          levelTag: `Переход 2 · Маршрутизация на R2`,
+          dirTag: `L2 → L3 → L2 НА R2`,
+          title: `Последний переход на маршрутизаторе R2`,
+          desc: `R2 снял кадр от R1, заглянул в таблицу маршрутизации и увидел, что сеть 203.0.113.0/24 подключена напрямую к его интерфейсу G0/1.`,
+          routingContext: {
+            title: `Таблица маршрутизации R2 (фрагмент show ip route)`,
+            rows: [
+              { net: `10.0.12.0/30`, via: `Напрямую (Directly connected)`, iface: `G0/0`, active: false },
+              { net: `203.0.113.0/24`, via: `Напрямую (Directly connected)`, iface: `G0/1`, active: true }
+            ]
+          },
+          questions: [
+            {
+              prompt: `Останутся ли IP-адреса прежними на втором переходе (R2 → Сервер)?`,
+              options: [
+                { id: `ip-same`, label: `Да, Src IP: 192.168.10.10 → Dst IP: 203.0.113.50 не меняются`, correct: true },
+                { id: `ip-change`, label: `Нет, Src IP меняется на адрес R2 (203.0.113.1)`, correct: false }
+              ],
+              errorHint: `IP-адреса в заголовке не меняются ни на R1, ни на R2 — сервер должен знать, кто именно отправил ему запрос!`
+            },
+            {
+              prompt: `Какие MAC-адреса R2 запишет в новый заголовок Ethernet?`,
+              options: [
+                { id: `mac-r2-srv`, label: `Перепишет: Src = R2 G0/1 (..8B:02), Dst = Сервер (00:99:AA:BB:CC:50)`, correct: true },
+                { id: `mac-keep`, label: `Оставит MAC-адреса от R1 к R2`, correct: false }
+              ],
+              errorHint: `На этом участке кадр идёт от выходного интерфейса R2 (G0/1) напрямую к сетевой карте сервера.`
+            },
+            {
+              prompt: `Каким станет поле TTL после обработки на R2?`,
+              options: [
+                { id: `ttl-62`, label: `Уменьшится ещё на 1: 63 → 62`, correct: true },
+                { id: `ttl-63`, label: `Останется 63`, correct: false }
+              ],
+              errorHint: `Второй маршрутизатор также уменьшает TTL на 1 (63 → 62).`
+            }
+          ],
+          buttonText: `Передать кадр на сервер (203.0.113.50) →`
+        },
+        {
+          step: 7,
+          nodeLabel: `Сервер (203.0.113.50)`,
+          levelTag: `Уровни 1 → 7 · Декапсуляция`,
+          dirTag: `ДЕКАПСУЛЯЦИЯ ↑`,
+          title: `Приём и разборка заголовков на сервере`,
+          desc: `Сетевая карта сервера получила биты из кабеля. Теперь сервер последовательно проверяет адреса и снимает заголовки снизу вверх (декапсуляция).`,
+          routingContext: null,
+          questions: [
+            {
+              prompt: `В каком точном порядке сервер снимает заголовки (снизу вверх)?`,
+              options: [
+                { id: `decap-ok`, label: `1) Биты → 2) Кадр Ethernet (MAC) → 3) Пакет IP → 4) ${sc.transportProto} (порт ${sc.dstPort}) → 5) Данные`, correct: true },
+                { id: `decap-rev`, label: `1) Данные → 2) ${sc.transportProto} → 3) Пакет IP → 4) Кадр Ethernet`, correct: false },
+                { id: `decap-mix`, label: `1) Пакет IP → 2) Кадр Ethernet → 3) ${sc.transportProto} → 4) Данные`, correct: false }
+              ],
+              errorHint: `Декапсуляция строго обратна инкапсуляции: сначала проверяется физический поток битов и MAC-адрес кадра Ethernet, затем IP-адрес в пакете, затем порт в ${sc.transportProto}, и только потом извлекаются данные.`
+            }
+          ],
+          buttonText: `Извлечь данные и завершить доставку ✓`
+        },
+        {
+          step: 8,
+          nodeLabel: `Сервер (203.0.113.50)`,
+          levelTag: `Доставка завершена`,
+          dirTag: `РЕЗУЛЬТАТ ПУТИ`,
+          title: `Сообщение успешно доставлено серверу`,
+          desc: `${sc.serverReply}. Ниже в журнале переходов зафиксировано главное правило маршрутизации: сквозные IP-адреса и порты сохранились, а MAC-адреса и TTL обновлялись на каждом маршрутизаторе.`,
+          routingContext: null,
+          questions: [],
+          buttonText: ``
+        }
+      ];
+    }
+
+    function changeScenario(val) {
+      if (!SCENARIOS[val]) return;
+      appState.scenario = val;
+      appState.simStep = 1;
+      appState.stepAnswers = {};
+      appState.stage3Solved = false;
+      currentStepSelections = {};
+      renderStage3();
+      updateKPIs();
+      saveState();
+    }
+
+    function restartSimulation() {
+      appState.simStep = 1;
+      appState.stepAnswers = {};
+      appState.stage3Solved = false;
+      currentStepSelections = {};
+      renderStage3();
+      updateKPIs();
+      saveState();
+    }
+
+    function selectSimOption(qIdx, optId) {
+      currentStepSelections[qIdx] = optId;
+      hideNotice(`step-feedback`);
+      renderSimStepCard();
+    }
+
+    function submitSimStep() {
+      const steps = getSimSteps();
+      const stepObj = steps.find((s) => s.step === appState.simStep);
+      if (!stepObj) return;
+
+      if (stepObj.questions.length === 0) return;
+
+      // Check all questions answered
+      for (let i = 0; i < stepObj.questions.length; i += 1) {
+        if (!currentStepSelections[i]) {
+          showNotice(`step-feedback`, `warning`, `<span>Выберите ответ для каждого вопроса на этом шаге перед переходом дальше.</span>`);
+          return;
+        }
+      }
+
+      appState.checksTotal += 1;
+      let allCorrect = true;
+      let firstError = ``;
+
+      stepObj.questions.forEach((q, idx) => {
+        const picked = currentStepSelections[idx];
+        const opt = q.options.find((o) => o.id === picked);
+        if (!opt || !opt.correct) {
+          allCorrect = false;
+          if (!firstError) firstError = q.errorHint;
+        }
+      });
+
+      if (!allCorrect) {
+        showNotice(`step-feedback`, `error`, `<span><strong>Проверьте выбор:</strong> ${firstError}</span>`);
+        renderSimStepCard(true);
+        updateKPIs();
+        saveState();
+        return;
+      }
+
+      // Success! Advance step
+      appState.checksCorrect += 1;
+      appState.stepAnswers[appState.simStep] = Object.assign({}, currentStepSelections);
+      currentStepSelections = {};
+      hideNotice(`step-feedback`);
+
+      if (appState.simStep < 8) {
+        appState.simStep += 1;
+      }
+      if (appState.simStep === 8) {
+        appState.stage3Solved = true;
+      }
+
+      renderStage3();
+      updateKPIs();
+      saveState();
+    }
+
+    function renderStage3() {
+      const sc = SCENARIOS[appState.scenario];
+      const selectEl = document.getElementById(`scenario-select`);
+      if (selectEl) selectEl.value = appState.scenario;
+
+      const srvLabel = document.getElementById(`svg-server-label`);
+      const srvPort = document.getElementById(`svg-server-port`);
+      if (srvLabel) srvLabel.textContent = sc.serverLabel;
+      if (srvPort) srvPort.textContent = sc.serverPortText;
+
+      const steps = getSimSteps();
+      const stepObj = steps.find((s) => s.step === appState.simStep) || steps[0];
+
+      const hopBadge = document.getElementById(`sim-hop-badge`);
+      const progBadge = document.getElementById(`sim-progress-badge`);
+      if (hopBadge) hopBadge.textContent = `Узел: ${stepObj.nodeLabel}`;
+      if (progBadge) progBadge.textContent = `Шаг ${appState.simStep} из 8`;
+
+      updateTopologyVisuals();
+      renderSimStepCard(false);
+      renderPacketInspector();
+      renderHopHistory();
+    }
+
+    function updateTopologyVisuals() {
+      const token = document.getElementById(`svg-packet-token`);
+      const tokenLabel = document.getElementById(`svg-packet-label`);
+      const link1 = document.getElementById(`svg-link-1`);
+      const link2 = document.getElementById(`svg-link-2`);
+      const link3 = document.getElementById(`svg-link-3`);
+
+      const nBrowser = document.querySelector(`#svg-node-browser rect`);
+      const nR1 = document.querySelector(`#svg-node-r1 rect`);
+      const nR2 = document.querySelector(`#svg-node-r2 rect`);
+      const nSrv = document.querySelector(`#svg-node-server rect`);
+
+      [nBrowser, nR1, nR2, nSrv].forEach((r) => {
+        if (r) r.setAttribute(`stroke`, `var(--outline)`);
+      });
+      [link1, link2, link3].forEach((l) => {
+        if (l) l.setAttribute(`opacity`, `0`);
+      });
+
+      let xPos = 110;
+      let label = `PDU: Данные`;
+
+      if (appState.simStep <= 4) {
+        xPos = 110;
+        if (nBrowser) nBrowser.setAttribute(`stroke`, `var(--primary)`);
+        if (appState.simStep === 1) label = `PDU: Данные`;
+        if (appState.simStep === 2) label = `PDU: ${SCENARIOS[appState.scenario].transportProto === `TCP` ? `Сегмент` : `Дейтаграмма`}`;
+        if (appState.simStep === 3) label = `PDU: Пакет IP`;
+        if (appState.simStep === 4) label = `PDU: Кадр → Биты`;
+      } else if (appState.simStep === 5) {
+        xPos = 360;
+        if (nR1) nR1.setAttribute(`stroke`, `var(--primary)`);
+        if (link1) link1.setAttribute(`opacity`, `1`);
+        label = `На R1 (TTL 64→63)`;
+      } else if (appState.simStep === 6) {
+        xPos = 600;
+        if (nR2) nR2.setAttribute(`stroke`, `var(--primary)`);
+        if (link1) link1.setAttribute(`opacity`, `1`);
+        if (link2) link2.setAttribute(`opacity`, `1`);
+        label = `На R2 (TTL 63→62)`;
+      } else {
+        xPos = 850;
+        if (nSrv) nSrv.setAttribute(`stroke`, `var(--positive)`);
+        if (link1) link1.setAttribute(`opacity`, `1`);
+        if (link2) link2.setAttribute(`opacity`, `1`);
+        if (link3) link3.setAttribute(`opacity`, `1`);
+        label = appState.simStep === 7 ? `Декапсуляция` : `Доставлено ✓`;
+      }
+
+      if (token) token.setAttribute(`transform`, `translate(${xPos}, 174)`);
+      if (tokenLabel) tokenLabel.textContent = label;
+    }
+
+    function renderSimStepCard(showErrors) {
+      const steps = getSimSteps();
+      const stepObj = steps.find((s) => s.step === appState.simStep);
+      if (!stepObj) return;
+
+      const lvlTag = document.getElementById(`step-level-tag`);
+      const dirTag = document.getElementById(`step-direction-tag`);
+      const titleEl = document.getElementById(`step-title`);
+      const descEl = document.getElementById(`step-desc`);
+      const routeEl = document.getElementById(`step-routing-context`);
+      const qEl = document.getElementById(`step-questions`);
+      const submitBtn = document.getElementById(`btn-step-submit`);
+
+      if (lvlTag) lvlTag.textContent = stepObj.levelTag;
+      if (dirTag) dirTag.textContent = stepObj.dirTag;
+      if (titleEl) titleEl.textContent = stepObj.title;
+      if (descEl) descEl.textContent = stepObj.desc;
+
+      if (routeEl) {
+        if (stepObj.routingContext) {
+          routeEl.classList.remove(`hidden`);
+          const rowsHtml = stepObj.routingContext.rows.map((r) => `
+            <tr class="${r.active ? `is-highlight` : ``}">
+              <td class="mono-code">${r.net}</td>
+              <td>${r.via}</td>
+              <td class="mono-code">${r.iface}</td>
+            </tr>
+          `).join(``);
+          routeEl.innerHTML = `
+            <div class="kicker" style="margin-bottom: var(--space-xs);">${stepObj.routingContext.title}</div>
+            <table class="data-table">
+              <thead>
+                <tr><th>Сеть назначения</th><th>Шлюз / Переход</th><th>Интерфейс</th></tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          `;
+        } else {
+          routeEl.classList.add(`hidden`);
+          routeEl.innerHTML = ``;
+        }
+      }
+
+      if (qEl) {
+        qEl.innerHTML = ``;
+        if (stepObj.questions.length === 0) {
+          const altScenario = appState.scenario === `http` ? `dns` : `http`;
+          const altLabel = altScenario === `dns`
+            ? `Пройти путь для DNS-запроса (UDP)`
+            : `Пройти путь для HTTP-запроса (TCP)`;
+          qEl.innerHTML = `
+            <div class="notice is-positive">
+              <span><strong>Поздравляем!</strong> Вы провели сообщение через все уровни и оба маршрутизатора. IP-адреса остались прежними от начала до конца пути, а MAC-адреса обновлялись на каждом переходе.</span>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" onclick="changeScenario('${altScenario}')">${altLabel}</button>
+              <button type="button" class="btn btn-secondary" onclick="restartSimulation()">Повторить текущий сценарий</button>
+            </div>
+          `;
+        } else {
+          stepObj.questions.forEach((q, idx) => {
+            const qBox = document.createElement(`div`);
+            qBox.className = `question-block`;
+            const picked = currentStepSelections[idx];
+
+            if (showErrors && picked) {
+              const opt = q.options.find((o) => o.id === picked);
+              qBox.classList.add(opt && opt.correct ? `is-valid` : `is-invalid`);
+            }
+
+            const promptP = document.createElement(`p`);
+            promptP.className = `question-prompt`;
+            promptP.textContent = q.prompt;
+            qBox.appendChild(promptP);
+
+            q.options.forEach((opt) => {
+              const btn = document.createElement(`button`);
+              btn.type = `button`;
+              btn.className = `option-btn`;
+              if (picked === opt.id) {
+                if (showErrors) {
+                  btn.classList.add(opt.correct ? `is-correct` : `is-wrong`);
+                } else {
+                  btn.classList.add(`is-picked`);
+                }
+              }
+              btn.innerHTML = `<span>${opt.label}</span>`;
+              btn.onclick = function() { selectSimOption(idx, opt.id); };
+              qBox.appendChild(btn);
+            });
+
+            qEl.appendChild(qBox);
+          });
+        }
+      }
+
+      if (submitBtn) {
+        if (stepObj.questions.length === 0) {
+          submitBtn.classList.add(`hidden`);
+        } else {
+          submitBtn.classList.remove(`hidden`);
+          submitBtn.textContent = stepObj.buttonText;
+        }
+      }
+    }
+
+    function renderPacketInspector() {
+      const container = document.getElementById(`pdu-nest-container`);
+      const pduTag = document.getElementById(`inspector-pdu-tag`);
+      if (!container || !pduTag) return;
+
+      const sc = SCENARIOS[appState.scenario];
+      const s = appState.simStep;
+
+      // Determine visible layers & addresses
+      const hasTrans = s >= 2 && s <= 7;
+      const hasIp = s >= 3 && s <= 7;
+      const hasEth = s >= 4 && s <= 7;
+      const hasBits = s === 4;
+
+      let macSrc = `00:18:DE:C7:F3:FB (Браузер)`;
+      let macDst = `00:1A:2B:3C:4D:01 (R1 G0/0)`;
+      let macChanged = false;
+      let ttlVal = `64`;
+      let ipLocked = false;
+
+      if (s === 5) {
+        macSrc = `00:1A:2B:3C:4D:02 (R1 G0/1)`;
+        macDst = `00:5E:6F:7A:8B:01 (R2 G0/0)`;
+        macChanged = true;
+        ttlVal = `63 (было 64)`;
+        ipLocked = true;
+      } else if (s >= 6) {
+        macSrc = `00:5E:6F:7A:8B:02 (R2 G0/1)`;
+        macDst = `00:99:AA:BB:CC:50 (Сервер)`;
+        macChanged = s === 6;
+        ttlVal = `62 (было 63)`;
+        ipLocked = true;
+      }
+
+      if (s === 1) pduTag.textContent = `Данные`;
+      else if (s === 2) pduTag.textContent = sc.transportProto === `TCP` ? `Сегмент` : `Дейтаграмма`;
+      else if (s === 3) pduTag.textContent = `Пакет IP`;
+      else if (s === 4) pduTag.textContent = `Кадр + Биты`;
+      else if (s === 5 || s === 6) pduTag.textContent = `Кадр (пересобран)`;
+      else if (s === 7) pduTag.textContent = `Декапсуляция ↑`;
+      else pduTag.textContent = `Данные доставлены`;
+
+      let html = ``;
+
+      if (hasBits) {
+        html += `
+          <div class="pdu-layer is-bits">
+            <div class="pdu-layer-head">
+              <span>L1 · ФИЗИЧЕСКИЙ УРОВЕНЬ (БИТЫ)</span>
+              <span>Сигналы в кабеле</span>
+            </div>
+            <div>01000101 00000000 00110100 10110010 01101001…</div>
+          </div>
+        `;
+      }
+
+      if (hasEth) {
+        html += `
+          <div class="pdu-layer is-eth ${macChanged ? `is-changed` : ``}">
+            <div class="pdu-layer-head">
+              <span>L2 · КАДР ETHERNET (+ FCS)</span>
+              <span class="tag-pill ${macChanged ? `tag-warn` : `tag-blue`}">${macChanged ? `MAC переписаны!` : `Локальный сегмент`}</span>
+            </div>
+            <div class="pdu-fields">
+              <div class="pdu-field-item">
+                <span class="pdu-field-k">Src MAC (Отправитель)</span>
+                <span class="pdu-field-v">${macSrc}</span>
+              </div>
+              <div class="pdu-field-item">
+                <span class="pdu-field-k">Dst MAC (Получатель)</span>
+                <span class="pdu-field-v">${macDst}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (hasIp) {
+        html += `
+          <div class="pdu-layer is-ip">
+            <div class="pdu-layer-head">
+              <span>L3 · ПАКЕТ IPv4</span>
+              <span class="tag-pill ${ipLocked ? `tag-green` : `tag-blue`}">${ipLocked ? `IP неизменны` : `Сквозная адресация`}</span>
+            </div>
+            <div class="pdu-fields">
+              <div class="pdu-field-item">
+                <span class="pdu-field-k">Src IP</span>
+                <span class="pdu-field-v">192.168.10.10</span>
+              </div>
+              <div class="pdu-field-item">
+                <span class="pdu-field-k">Dst IP</span>
+                <span class="pdu-field-v">203.0.113.50</span>
+              </div>
+              <div class="pdu-field-item">
+                <span class="pdu-field-k">TTL / Протокол</span>
+                <span class="pdu-field-v">TTL: ${ttlVal} · Proto: ${sc.protoNum}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (hasTrans) {
+        html += `
+          <div class="pdu-layer is-trans">
+            <div class="pdu-layer-head">
+              <span>L4 · ${sc.transportProto === `TCP` ? `СЕГМЕНТ TCP` : `ДЕЙТАГРАММА UDP`}</span>
+              <span>Порты служб</span>
+            </div>
+            <div class="pdu-fields">
+              <div class="pdu-field-item">
+                <span class="pdu-field-k">Src Port</span>
+                <span class="pdu-field-v">${sc.srcPort}</span>
+              </div>
+              <div class="pdu-field-item">
+                <span class="pdu-field-k">Dst Port</span>
+                <span class="pdu-field-v">${sc.dstPortLabel}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      html += `
+        <div class="pdu-layer is-app">
+          <div class="pdu-layer-head">
+            <span>L7–5 · ПРИКЛАДНЫЕ ДАННЫЕ</span>
+            <span>${s === 8 ? `Обработано сервером` : `Полезная нагрузка`}</span>
+          </div>
+          <div class="pdu-field-v">${sc.payload}</div>
+        </div>
+      `;
+
+      container.innerHTML = html;
+    }
+
+    function renderHopHistory() {
+      const tbody = document.getElementById(`hop-history-body`);
+      if (!tbody) return;
+
+      const s = appState.simStep;
+      const rows = [];
+
+      if (s >= 4) {
+        rows.push({
+          hop: `Браузер → R1`,
+          mac: `..F3:FB → ..4D:01`,
+          ip: `192.168.10.10 → 203.0.113.50`,
+          ttl: `64`
+        });
+      }
+      if (s >= 5) {
+        rows.push({
+          hop: `R1 → R2`,
+          mac: `..4D:02 → ..8B:01`,
+          ip: `192.168.10.10 → 203.0.113.50`,
+          ttl: `63`
+        });
+      }
+      if (s >= 6) {
+        rows.push({
+          hop: `R2 → Сервер`,
+          mac: `..8B:02 → ..CC:50`,
+          ip: `192.168.10.10 → 203.0.113.50`,
+          ttl: `62`
+        });
+      }
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="color: var(--on-surface-variant);">Записи появятся после формирования кадра Ethernet (шаг 4).</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r, idx) => `
+        <tr class="${idx === rows.length - 1 ? `is-highlight` : ``}">
+          <td>${r.hop}</td>
+          <td class="mono-code">${r.mac}</td>
+          <td class="mono-code">${r.ip}</td>
+          <td class="mono-code">${r.ttl}</td>
+        </tr>
+      `).join(``);
+    }
+
+    /* ============================================================
+       MAIN RENDER & INIT WITH PERSISTENCE
+       ============================================================ */
+    function renderAll() {
+      ensureShuffledOrders();
+      renderStage1();
+      renderStage2();
+      renderStage3();
+      updateKPIs();
+    }
+
+    async function initApp() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            appState = Object.assign({}, appState, saved);
+          }
+        }
+      } catch (err) {
+        // Fallback to fresh initial state
+      }
+
+      ensureShuffledOrders();
+      renderAll();
+
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+          window.notebookAppApi.notifyAppReady();
+        }
+      } catch (err) {
+        // Ignore in standalone preview
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>

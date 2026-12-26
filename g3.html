@@ -1,0 +1,2337 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="carbon">
+  <title>Тренажёр алгоритма STP (Spanning Tree Protocol)</title>
+  
+  <script src="icons.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Carbon surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0043ce;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Semantic containers */
+      --positive: #198038;
+      --positive-container: #defbe6;
+      --warning: #8e5b00;
+      --warning-container: #fcf4d6;
+      --error-container: #fff1f1;
+      --focus: #0f62fe;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+
+      /* Type scale: Focused Tool */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Header & Masthead */
+    .masthead {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .eyebrow {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+    .headline {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.18;
+      margin: 0;
+    }
+    .headline strong {
+      font-weight: 600;
+    }
+    .lede {
+      margin: 0;
+      max-width: 72ch;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+    }
+
+    /* Scenario Tabs */
+    .scenario-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+      align-items: flex-end;
+    }
+    .scenario-tab {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      cursor: pointer;
+      color: var(--on-surface-variant);
+      font-weight: 400;
+      font-size: var(--body-size);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .scenario-tab:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .scenario-tab.is-active {
+      border-bottom: var(--indicator);
+      color: var(--on-surface);
+      font-weight: 600;
+      background: var(--surface-container);
+    }
+    .tab-code {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .tab-solved-icon {
+      color: var(--tertiary);
+      display: inline-flex;
+      align-items: center;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+    .kpi-tile.is-primary {
+      border-bottom: var(--indicator);
+    }
+    .mono-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+    .kpi-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 1.75rem;
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .kpi-value--sm {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1.0625rem;
+      line-height: 1.3;
+    }
+    .kpi-sub {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+    .status-good { color: var(--tertiary); }
+    .status-warn { color: var(--warning); }
+    .status-bad { color: var(--error); }
+
+    /* Main Asymmetric Workspace */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Left Panel: Topology Canvas */
+    .canvas-panel {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+    }
+    .section-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      margin: 0;
+    }
+
+    /* Tool Brush Bar */
+    .brush-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .brush-btn {
+      appearance: none;
+      border: 1px solid var(--outline);
+      background: var(--background);
+      color: var(--on-surface);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .brush-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .brush-btn.is-active {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+      font-weight: 600;
+    }
+    .role-swatch {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      padding: 0 var(--space-xs);
+      line-height: 1.4;
+    }
+    .swatch-rp { background: var(--primary); color: var(--on-primary); }
+    .swatch-dp { background: var(--tertiary); color: var(--on-primary); }
+    .swatch-blk { background: var(--error); color: var(--on-error); }
+    .swatch-auto { background: var(--on-surface); color: var(--on-primary); }
+
+    /* SVG Topology Stage */
+    .svg-stage {
+      background: var(--background);
+      border: var(--rule);
+      width: 100%;
+      min-height: 420px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .topology-svg {
+      width: 100%;
+      height: auto;
+      min-height: 400px;
+      display: block;
+      user-select: none;
+    }
+
+    /* SVG semantic classes (no inline hex) */
+    .svg-link-line {
+      stroke: var(--on-surface);
+      stroke-width: 2.5;
+      fill: none;
+      transition: stroke var(--dur-short) var(--ease-out), opacity var(--dur-short) var(--ease-out);
+    }
+    .svg-link-line.is-active-tree {
+      stroke: var(--tertiary);
+      stroke-width: 3;
+    }
+    .svg-link-line.is-blocked {
+      stroke: var(--outline);
+      stroke-width: 2;
+      stroke-dasharray: 6 5;
+      opacity: 0.8;
+    }
+    .svg-link-line.is-loop-err {
+      stroke: var(--error);
+      stroke-width: 3.5;
+    }
+    .svg-link-line.is-walk-focus {
+      stroke: var(--primary);
+      stroke-width: 4;
+    }
+
+    .svg-cost-bg {
+      fill: var(--surface-container);
+      stroke: var(--outline-variant);
+      stroke-width: 1;
+    }
+    .svg-cost-bg.is-blocked {
+      fill: var(--error-container);
+      stroke: var(--error);
+    }
+    .svg-cost-text {
+      font-family: var(--font-label);
+      font-size: 11px;
+      font-weight: 500;
+      fill: var(--on-surface);
+      text-anchor: middle;
+    }
+    .svg-cost-sub {
+      font-family: var(--font-body);
+      font-size: 10px;
+      fill: var(--on-surface-variant);
+      text-anchor: middle;
+    }
+
+    .svg-switch-group {
+      cursor: pointer;
+    }
+    .svg-switch-rect {
+      fill: var(--surface-container);
+      stroke: var(--on-surface);
+      stroke-width: 1.5;
+      transition: fill var(--dur-micro) var(--ease-out), stroke var(--dur-micro) var(--ease-out);
+    }
+    .svg-switch-group:hover .svg-switch-rect {
+      fill: var(--surface-container-high);
+    }
+    .svg-switch-group.is-root .svg-switch-rect {
+      fill: var(--primary-container);
+      stroke: var(--primary);
+      stroke-width: 2.5;
+    }
+    .svg-switch-group.is-error .svg-switch-rect {
+      stroke: var(--error);
+      stroke-width: 2.5;
+    }
+    .svg-switch-name {
+      font-family: var(--font-headline);
+      font-size: 15px;
+      font-weight: 600;
+      fill: var(--on-surface);
+    }
+    .svg-switch-meta {
+      font-family: var(--font-label);
+      font-size: 11px;
+      fill: var(--on-surface-variant);
+    }
+    .svg-root-pill {
+      fill: var(--primary);
+    }
+    .svg-root-pill-text {
+      font-family: var(--font-label);
+      font-size: 10px;
+      font-weight: 600;
+      fill: var(--on-primary);
+      text-anchor: middle;
+    }
+    .svg-rpc-pill {
+      fill: var(--background);
+      stroke: var(--outline-variant);
+      stroke-width: 1;
+    }
+    .svg-rpc-text {
+      font-family: var(--font-label);
+      font-size: 10px;
+      fill: var(--on-surface);
+    }
+
+    .svg-port-group {
+      cursor: pointer;
+    }
+    .svg-port-hit {
+      fill: transparent;
+    }
+    .svg-port-box {
+      fill: var(--background);
+      stroke: var(--outline);
+      stroke-width: 1.5;
+      transition: fill var(--dur-micro) var(--ease-out), stroke var(--dur-micro) var(--ease-out);
+    }
+    .svg-port-group:hover .svg-port-box {
+      fill: var(--surface-container-high);
+      stroke: var(--on-surface);
+    }
+    .svg-port-group.role-RP .svg-port-box {
+      fill: var(--primary);
+      stroke: var(--primary);
+    }
+    .svg-port-group.role-DP .svg-port-box {
+      fill: var(--tertiary);
+      stroke: var(--tertiary);
+    }
+    .svg-port-group.role-BLK .svg-port-box {
+      fill: var(--error);
+      stroke: var(--error);
+    }
+    .svg-port-group.is-wrong .svg-port-box {
+      stroke: var(--error);
+      stroke-width: 2.5;
+    }
+    .svg-port-label {
+      font-family: var(--font-label);
+      font-size: 10px;
+      fill: var(--on-surface-variant);
+      text-anchor: middle;
+    }
+    .svg-port-role {
+      font-family: var(--font-label);
+      font-size: 11px;
+      font-weight: 600;
+      fill: var(--on-surface);
+      text-anchor: middle;
+    }
+    .svg-port-group.role-RP .svg-port-role,
+    .svg-port-group.role-DP .svg-port-role,
+    .svg-port-group.role-BLK .svg-port-role {
+      fill: var(--on-primary);
+    }
+    .svg-port-check-badge {
+      fill: var(--background);
+      stroke: var(--tertiary);
+      stroke-width: 1.5;
+    }
+    .svg-port-check-badge.is-err {
+      stroke: var(--error);
+    }
+    .svg-port-check-text {
+      font-family: var(--font-label);
+      font-size: 10px;
+      font-weight: 600;
+      fill: var(--tertiary);
+      text-anchor: middle;
+    }
+    .svg-port-check-text.is-err {
+      fill: var(--error);
+    }
+
+    /* Action Buttons */
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .btn {
+      appearance: none;
+      border-radius: 0;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      font-weight: 400;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      border: 1px solid transparent;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+      padding-right: var(--space-md);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container-high);
+    }
+
+    /* Walkthrough Bar */
+    .walkthrough-box {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      border-left: 3px solid var(--primary);
+    }
+    .walkthrough-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .walkthrough-nav {
+      display: inline-flex;
+      gap: var(--space-xs);
+    }
+    .btn-compact {
+      appearance: none;
+      border: 1px solid var(--outline);
+      background: var(--background);
+      color: var(--on-surface);
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      cursor: pointer;
+      font-size: 0.875rem;
+    }
+    .btn-compact:hover:not(:disabled) {
+      background: var(--surface-container);
+    }
+    .btn-compact:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Right Panel: Inspector & Verification */
+    .inspector-panel {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    /* Carbon Notification Strip */
+    .notification {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-left: 3px solid var(--primary);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .notification.is-success {
+      border-left-color: var(--tertiary);
+      background: var(--positive-container);
+    }
+    .notification.is-error {
+      border-left-color: var(--error);
+      background: var(--error-container);
+    }
+    .notification.is-warn {
+      border-left-color: var(--warning);
+      background: var(--warning-container);
+    }
+    .notification-title {
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      margin: 0;
+    }
+    .feedback-list {
+      margin: var(--space-xs) 0 0 0;
+      padding-left: var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+      font-size: 0.875rem;
+    }
+
+    /* Step Cards inside Inspector */
+    .step-card {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .step-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xs);
+    }
+    .step-title {
+      font-weight: 600;
+      font-size: var(--body-size);
+      margin: 0;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      font-size: 0.75rem;
+      font-weight: 500;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      white-space: nowrap;
+    }
+    .tag.is-good {
+      background: var(--positive-container);
+      color: var(--on-surface);
+    }
+    .tag.is-err {
+      background: var(--error-container);
+      color: var(--on-surface);
+    }
+    .tag.is-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface-variant);
+    }
+
+    /* Data Tables (Carbon style: no vertical lines, zebra gray 10, gray 20 header) */
+    .carbon-table-wrap {
+      overflow-x: auto;
+    }
+    .carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    .carbon-table th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 500;
+      color: var(--on-surface);
+      text-align: left;
+      padding: var(--space-xs) var(--space-sm);
+      border-bottom: var(--rule);
+    }
+    .carbon-table td {
+      padding: var(--space-xs) var(--space-sm);
+      border-bottom: var(--rule);
+      vertical-align: middle;
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background: var(--background);
+    }
+    .carbon-table tbody tr.is-selected {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .num {
+      font-family: var(--font-label);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .mono-cell {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+    }
+
+    /* Custom Parameter Editor (Collapsible) */
+    .editor-section {
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .editor-toggle {
+      appearance: none;
+      background: var(--surface-container);
+      border: 0;
+      border-bottom: var(--rule);
+      padding: var(--space-md);
+      width: 100%;
+      min-height: 48px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      color: var(--on-surface);
+      font-weight: 600;
+      text-align: left;
+    }
+    .editor-toggle:hover {
+      background: var(--surface-container-high);
+    }
+    .editor-body {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .editor-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+    .editor-card {
+      background: var(--background);
+      padding: var(--space-md);
+      border: var(--rule);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .field-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-sm);
+      align-items: end;
+    }
+    .field-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-weight: 500;
+    }
+    .carbon-input, .carbon-select {
+      height: 40px;
+      background: var(--surface-container);
+      border: 0;
+      border-bottom: var(--field-rule);
+      padding: 0 var(--space-md);
+      color: var(--on-surface);
+      border-radius: 0;
+      width: 100%;
+    }
+    .carbon-select {
+      padding-right: var(--space-xl);
+    }
+    .carbon-input.is-mono {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+    }
+
+    /* Reference Section */
+    .reference-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      gap: var(--space-lg);
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+    }
+    .ref-card {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+    }
+    .ref-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .ref-list li + li {
+      border-top: var(--rule);
+      padding-top: var(--space-xs);
+    }
+
+    .footer-note {
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+
+    .is-hidden { display: none !important; }
+
+    /* Container queries for inspector & cards */
+    .card-wrapper { container-type: inline-size; }
+    @container (max-width: 380px) {
+      .field-row { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 960px) {
+      .workspace-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-md);
+      }
+      .scenario-tab {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .btn {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+<script>window.notebookAppApi={getAppState:()=>JSON.parse(localStorage.getItem('lab3')),setAppState:v=>localStorage.setItem('lab3',JSON.stringify(v))}</script><link rel="stylesheet" href="lab.css"></head>
+<body>
+  <div class="page-grid">
+    <header class="masthead">
+      <p class="eyebrow">Канальный уровень · IEEE 802.1D · Интерактивный тренажёр</p>
+      <h1 class="headline">Алгоритм связующего дерева <strong>STP (Spanning Tree Protocol)</strong></h1>
+      <p class="lede">
+        Кликните по коммутатору, чтобы выбрать корневой мост (<strong>Root Bridge</strong>), затем назначьте роли портов на каждом канале (<strong>RP</strong>, <strong>DP</strong>) и заблокируйте избыточные связи (<strong>BLK</strong>) для устранения коммутационной петли.
+      </p>
+    </header>
+
+    <nav class="scenario-bar" aria-label="Учебные топологии" id="scenario-tabs"></nav>
+
+    <section class="kpi-grid" aria-label="Сводка состояния">
+      <div class="kpi-tile is-primary">
+        <p class="mono-label">Корневой коммутатор (Root)</p>
+        <p class="kpi-value" id="kpi-root">—</p>
+        <p class="kpi-sub" id="kpi-root-sub">Кликните по коммутатору на схеме</p>
+      </div>
+      <div class="kpi-tile">
+        <p class="mono-label">Размечено портов</p>
+        <p class="kpi-value" id="kpi-ports">0 / 0</p>
+        <p class="kpi-sub" id="kpi-ports-sub">RP, DP и BLK</p>
+      </div>
+      <div class="kpi-tile">
+        <p class="mono-label">Разорвано петель (BLK)</p>
+        <p class="kpi-value" id="kpi-blocked">0 / 1</p>
+        <p class="kpi-sub" id="kpi-blocked-sub">Формула: E − (V − 1)</p>
+      </div>
+      <div class="kpi-tile">
+        <p class="mono-label">Состояние топологии</p>
+        <p class="kpi-value kpi-value--sm" id="kpi-status">Ожидается разметка</p>
+        <p class="kpi-sub" id="kpi-status-sub">Выберите Root и роли портов</p>
+      </div>
+    </section>
+
+    <main class="workspace-grid">
+      <section class="canvas-panel" aria-label="Интерактивная схема сети">
+        <div class="panel-header">
+          <h2 class="section-title" id="scenario-title">Сценарий 1</h2>
+          <span class="mono-label" id="scenario-formula">V = 3 · E = 3</span>
+        </div>
+
+        <div class="brush-bar" role="group" aria-label="Режим назначения ролей портов">
+          <span class="mono-label">Инструмент клика:</span>
+          <button type="button" class="brush-btn is-active" id="brush-auto" onclick="selectTool('auto')">
+            <span class="role-swatch swatch-auto">АВТО</span>
+            <span>Перебор (— → RP → DP → BLK)</span>
+          </button>
+          <button type="button" class="brush-btn" id="brush-RP" onclick="selectTool('RP')">
+            <span class="role-swatch swatch-rp">RP</span>
+            <span>Root Port</span>
+          </button>
+          <button type="button" class="brush-btn" id="brush-DP" onclick="selectTool('DP')">
+            <span class="role-swatch swatch-dp">DP</span>
+            <span>Designated</span>
+          </button>
+          <button type="button" class="brush-btn" id="brush-BLK" onclick="selectTool('BLK')">
+            <span class="role-swatch swatch-blk">BLK</span>
+            <span>Блокировка</span>
+          </button>
+        </div>
+
+        <div class="svg-stage">
+          <svg id="topology-svg" class="topology-svg" viewBox="0 0 720 460" role="img" aria-label="Схема коммутаторов STP"></svg>
+        </div>
+
+        <div id="walkthrough-box" class="walkthrough-box is-hidden">
+          <div class="walkthrough-head">
+            <span class="mono-label" id="walkthrough-step-label">ШАГ 1 ИЗ 4</span>
+            <div class="walkthrough-nav">
+              <button type="button" class="btn-compact" id="btn-walk-prev" onclick="stepWalkthrough(-1)">← Назад</button>
+              <button type="button" class="btn-compact" id="btn-walk-next" onclick="stepWalkthrough(1)">Далее →</button>
+              <button type="button" class="btn-compact" onclick="closeWalkthrough()">Закрыть</button>
+            </div>
+          </div>
+          <p id="walkthrough-text" style="margin: 0;"></p>
+        </div>
+
+        <div class="action-row">
+          <button type="button" class="btn btn-primary" onclick="checkSolution()">
+            <i data-lucide="check-square" aria-hidden="true"></i>
+            <span>Проверить решение</span>
+          </button>
+          <button type="button" class="btn btn-secondary" onclick="toggleWalkthrough()">
+            <i data-lucide="git-branch" aria-hidden="true"></i>
+            <span>Пошаговый разбор STP</span>
+          </button>
+          <button type="button" class="btn btn-ghost" onclick="resetCurrent()">
+            <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+            <span>Сбросить разметку</span>
+          </button>
+        </div>
+      </section>
+
+      <aside class="inspector-panel" aria-label="Инспектор алгоритма STP">
+        <div class="notification" id="feedback-box">
+          <p class="notification-title" id="feedback-title">
+            <i data-lucide="info" aria-hidden="true"></i>
+            <span>Задание</span>
+          </p>
+          <p id="feedback-summary" style="margin: 0;"></p>
+          <ul class="feedback-list is-hidden" id="feedback-list"></ul>
+        </div>
+
+        <div class="step-card">
+          <div class="step-head">
+            <h3 class="step-title">Шаг 1. Выбор Root Bridge</h3>
+            <span class="tag is-neutral" id="badge-step1">Не выбран</span>
+          </div>
+          <p class="kpi-sub">Корнем дерева становится коммутатор с наименьшим Bridge ID (Priority, а при равенстве — MAC-адрес).</p>
+          <div class="carbon-table-wrap">
+            <table class="carbon-table">
+              <thead>
+                <tr>
+                  <th>Узел</th>
+                  <th class="num">Priority</th>
+                  <th>MAC-адрес</th>
+                  <th>Статус</th>
+                </tr>
+              </thead>
+              <tbody id="table-switches"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-head">
+            <h3 class="step-title">Шаг 2. Root Port (RP) на некорневых узлах</h3>
+            <span class="tag is-neutral" id="badge-step2">Ожидание</span>
+          </div>
+          <p class="kpi-sub">Каждый некорневой коммутатор выбирает ровно один порт RP с минимальной стоимостью пути до Root Bridge.</p>
+          <div class="carbon-table-wrap">
+            <table class="carbon-table">
+              <thead>
+                <tr>
+                  <th>Узел</th>
+                  <th>Выбранный RP</th>
+                  <th class="num">Стоимость</th>
+                </tr>
+              </thead>
+              <tbody id="table-rp"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-head">
+            <h3 class="step-title">Шаг 3. Designated Port (DP) и блокировка (BLK)</h3>
+            <span class="tag is-neutral" id="badge-step3">Ожидание</span>
+          </div>
+          <p class="kpi-sub">На каждом сегменте ровно 1 порт DP. У Root Bridge все порты — DP. Лишний порт на кольце переводится в BLK.</p>
+          <div class="carbon-table-wrap">
+            <table class="carbon-table">
+              <thead>
+                <tr>
+                  <th>Сегмент</th>
+                  <th class="num">Cost</th>
+                  <th>Роли концов</th>
+                </tr>
+              </thead>
+              <tbody id="table-links"></tbody>
+            </table>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <section class="editor-section" aria-label="Настройка параметров топологии">
+      <button type="button" class="editor-toggle" id="editor-toggle-btn" aria-expanded="false" onclick="toggleEditor()">
+        <span>Настроить приоритеты, MAC-адреса и стоимости каналов вручную</span>
+        <span class="mono-label" id="editor-toggle-label">РАЗВЕРНУТЬ</span>
+      </button>
+      <div class="editor-body is-hidden card-wrapper" id="editor-body">
+        <div class="panel-header">
+          <p style="margin: 0;" class="kpi-sub">
+            Измените параметры любого коммутатора или канала — эталонный расчёт STP обновится автоматически.
+          </p>
+          <button type="button" class="btn-compact" onclick="resetScenarioParams()">Вернуть исходные параметры</button>
+        </div>
+        <div class="editor-grid">
+          <div class="editor-card">
+            <h3 class="section-title">Коммутаторы (Bridge ID)</h3>
+            <div id="editor-switches" style="display: grid; gap: var(--space-sm);"></div>
+          </div>
+          <div class="editor-card">
+            <h3 class="section-title">Каналы (Path Cost)</h3>
+            <div id="editor-links" style="display: grid; gap: var(--space-sm);"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="reference-grid" aria-label="Справочник по STP">
+      <article class="ref-card">
+        <h3 class="section-title">Стандартные стоимости каналов и поля BPDU</h3>
+        <div class="carbon-table-wrap">
+          <table class="carbon-table">
+            <thead>
+              <tr>
+                <th>Пропускная способность</th>
+                <th class="num">Стоимость (STP)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>10 Гбит/с</td><td class="num">2</td></tr>
+              <tr><td>1 Гбит/с</td><td class="num">4</td></tr>
+              <tr><td>100 Мбит/с</td><td class="num">19</td></tr>
+              <tr><td>10 Мбит/с</td><td class="num">100</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="kpi-sub">
+          Служебные фреймы <strong>BPDU</strong> рассылаются каждые 2 секунды на групповой адрес <span class="mono-cell">01:80:C2:00:00:00</span> и содержат Root Bridge ID, Root Path Cost, Bridge ID отправителя и Port ID.
+        </p>
+      </article>
+
+      <article class="ref-card">
+        <h3 class="section-title">Режимы портов коммутатора</h3>
+        <ul class="ref-list">
+          <li><strong>Блокировка (Blocking):</strong> принимает и прослушивает BPDU, но не пересылает кадры данных — разрывает петлю.</li>
+          <li><strong>Прослушивание (Listening):</strong> прослушивает BPDU, убеждаясь в отсутствии кольцевых маршрутов.</li>
+          <li><strong>Самообучение (Learning):</strong> изучает MAC-адреса и строит таблицу коммутации без пересылки кадров.</li>
+          <li><strong>Передача (Forwarding):</strong> пересылает кадры данных и обрабатывает BPDU (порты RP и DP).</li>
+          <li><strong>Отключён (Disabled):</strong> порт административно выключен, кадры и BPDU не обрабатываются.</li>
+        </ul>
+      </article>
+    </section>
+
+    <footer class="footer-note">
+      Источники: материалы курса «Компьютерные сети» (Лекция 3–5 «Канальный уровень»: алгоритм STP, поля BPDU, режимы портов коммутатора; спецификация IEEE 802.1D).
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+
+  <script>
+    const DEFAULT_SCENARIOS = [
+      {
+        id: `s1`,
+        code: `01`,
+        tabLabel: `Приоритеты (3 узла)`,
+        title: `Сценарий 1. Выбор Root Bridge по Bridge Priority`,
+        description: `У SW2 приоритет понижен до 24576, поэтому он побеждает на выборах Root Bridge, а канал SW1–SW3 остаётся избыточным.`,
+        layout: `tri`,
+        switches: [
+          { id: `SW1`, priority: 32768, mac: `00:1A:2B:00:01:01`, x: 360, y: 78 },
+          { id: `SW2`, priority: 24576, mac: `00:1A:2B:00:01:02`, x: 130, y: 365 },
+          { id: `SW3`, priority: 32768, mac: `00:1A:2B:00:01:03`, x: 590, y: 365 }
+        ],
+        links: [
+          { id: `L1`, a: `SW1`, portA: `Gi0/1`, pidA: 1, b: `SW2`, portB: `Gi0/1`, pidB: 1, cost: 4 },
+          { id: `L2`, a: `SW2`, portA: `Gi0/2`, pidA: 2, b: `SW3`, portB: `Gi0/2`, pidB: 2, cost: 19 },
+          { id: `L3`, a: `SW1`, portA: `Gi0/2`, pidA: 2, b: `SW3`, portB: `Gi0/1`, pidB: 1, cost: 19 }
+        ]
+      },
+      {
+        id: `s2`,
+        code: `02`,
+        tabLabel: `Выбор по MAC (3 узла)`,
+        title: `Сценарий 2. Равные приоритеты — сравнение MAC-адресов`,
+        description: `Все три коммутатора имеют стандартный приоритет 32768. Даже при быстром канале между SW2 и SW3 (стоимость 4) корень и петля определяются по MAC и пути к Root.`,
+        layout: `tri`,
+        switches: [
+          { id: `SW1`, priority: 32768, mac: `00:1A:2B:00:02:01`, x: 360, y: 78 },
+          { id: `SW2`, priority: 32768, mac: `00:1A:2B:00:02:02`, x: 130, y: 365 },
+          { id: `SW3`, priority: 32768, mac: `00:1A:2B:00:02:03`, x: 590, y: 365 }
+        ],
+        links: [
+          { id: `L1`, a: `SW1`, portA: `Gi0/1`, pidA: 1, b: `SW2`, portB: `Gi0/1`, pidB: 1, cost: 19 },
+          { id: `L2`, a: `SW1`, portA: `Gi0/2`, pidA: 2, b: `SW3`, portB: `Gi0/1`, pidB: 1, cost: 19 },
+          { id: `L3`, a: `SW2`, portA: `Gi0/2`, pidA: 2, b: `SW3`, portB: `Gi0/2`, pidB: 2, cost: 4 }
+        ]
+      },
+      {
+        id: `s3`,
+        code: `03`,
+        tabLabel: `Обход пути (4 узла)`,
+        title: `Сценарий 3. Кольцо из 4 коммутаторов и медленный канал`,
+        description: `Между SW1 и SW4 работает канал 10 Мбит/с (стоимость 100). SW4 выгоднее добираться до корня SW1 в обход через три гигабитных участка.`,
+        layout: `quad`,
+        switches: [
+          { id: `SW1`, priority: 4096,  mac: `00:1A:2B:00:03:01`, x: 145, y: 82 },
+          { id: `SW2`, priority: 32768, mac: `00:1A:2B:00:03:02`, x: 575, y: 82 },
+          { id: `SW3`, priority: 32768, mac: `00:1A:2B:00:03:03`, x: 575, y: 378 },
+          { id: `SW4`, priority: 32768, mac: `00:1A:2B:00:03:04`, x: 145, y: 378 }
+        ],
+        links: [
+          { id: `L1`, a: `SW1`, portA: `Gi0/1`, pidA: 1, b: `SW2`, portB: `Gi0/1`, pidB: 1, cost: 4 },
+          { id: `L2`, a: `SW2`, portA: `Gi0/2`, pidA: 2, b: `SW3`, portB: `Gi0/1`, pidB: 1, cost: 4 },
+          { id: `L3`, a: `SW3`, portA: `Gi0/2`, pidA: 2, b: `SW4`, portB: `Gi0/2`, pidB: 2, cost: 4 },
+          { id: `L4`, a: `SW1`, portA: `Gi0/2`, pidA: 2, b: `SW4`, portB: `Gi0/1`, pidB: 1, cost: 100 }
+        ]
+      },
+      {
+        id: `s4`,
+        code: `04`,
+        tabLabel: `Двойная петля (4 узла)`,
+        title: `Сценарий 4. Кольцо с перемычкой — разрыв двух петель`,
+        description: `Четыре коммутатора соединены пятью каналами. Чтобы получить связующее дерево без петель, необходимо заблокировать ровно две избыточные связи.`,
+        layout: `quad`,
+        switches: [
+          { id: `SW1`, priority: 24576, mac: `00:1A:2B:00:04:01`, x: 145, y: 82 },
+          { id: `SW2`, priority: 32768, mac: `00:1A:2B:00:04:02`, x: 575, y: 82 },
+          { id: `SW3`, priority: 32768, mac: `00:1A:2B:00:04:03`, x: 575, y: 378 },
+          { id: `SW4`, priority: 32768, mac: `00:1A:2B:00:04:04`, x: 145, y: 378 }
+        ],
+        links: [
+          { id: `L1`, a: `SW1`, portA: `Gi0/1`, pidA: 1, b: `SW2`, portB: `Gi0/1`, pidB: 1, cost: 4 },
+          { id: `L2`, a: `SW1`, portA: `Gi0/2`, pidA: 2, b: `SW4`, portB: `Gi0/1`, pidB: 1, cost: 19 },
+          { id: `L3`, a: `SW2`, portA: `Gi0/3`, pidA: 3, b: `SW4`, portB: `Gi0/3`, pidB: 3, cost: 4 },
+          { id: `L4`, a: `SW2`, portA: `Gi0/2`, pidA: 2, b: `SW3`, portB: `Gi0/1`, pidB: 1, cost: 19 },
+          { id: `L5`, a: `SW4`, portA: `Gi0/2`, pidA: 2, b: `SW3`, portB: `Gi0/2`, pidB: 2, cost: 19 }
+        ]
+      }
+    ];
+
+    let appState = {
+      activeScenarioId: `s1`,
+      activeTool: `auto`,
+      scenarios: {},
+      walkthroughActive: false,
+      walkthroughStep: 0,
+      editorOpen: false
+    };
+
+    function cloneScenario(sc) {
+      return JSON.parse(JSON.stringify(sc));
+    }
+
+    function ensureScenarioState(id) {
+      if (!appState.scenarios[id]) {
+        const base = DEFAULT_SCENARIOS.find(function (s) { return s.id === id; }) || DEFAULT_SCENARIOS[0];
+        appState.scenarios[id] = {
+          customData: cloneScenario(base),
+          userRoot: null,
+          userPorts: {},
+          checked: false,
+          solved: false
+        };
+      }
+      return appState.scenarios[id];
+    }
+
+    function normalizeMac(mac) {
+      return String(mac || ``).toUpperCase().replace(/[^0-9A-F]/g, ``);
+    }
+
+    function compareBridgeId(swA, swB) {
+      if (swA.priority !== swB.priority) return swA.priority - swB.priority;
+      const mA = normalizeMac(swA.mac);
+      const mB = normalizeMac(swB.mac);
+      if (mA < mB) return -1;
+      if (mA > mB) return 1;
+      return swA.id < swB.id ? -1 : (swA.id > swB.id ? 1 : 0);
+    }
+
+    function portKey(linkId, side) {
+      return linkId + `:` + side;
+    }
+
+    function solveSTP(scenario) {
+      const switches = scenario.switches;
+      const links = scenario.links;
+      const swMap = {};
+      switches.forEach(function (sw) { swMap[sw.id] = sw; });
+
+      // 1. Choose Root Bridge
+      let root = switches[0];
+      for (let i = 1; i < switches.length; i++) {
+        if (compareBridgeId(switches[i], root) < 0) {
+          root = switches[i];
+        }
+      }
+
+      // 2. Compute shortest Root Path Cost & best Root Port per non-root switch
+      const rpc = {};
+      const bestUpstream = {};
+      switches.forEach(function (sw) {
+        rpc[sw.id] = sw.id === root.id ? 0 : Infinity;
+        bestUpstream[sw.id] = null;
+      });
+
+      // Bellman-Ford style relaxation with full STP tie-breaking:
+      // (newCost, neighborBridgeId, neighborPid, localPid)
+      for (let iter = 0; iter < switches.length; iter++) {
+        links.forEach(function (lk) {
+          const sides = [
+            { u: lk.a, uPid: lk.pidA, v: lk.b, vPid: lk.pidB, uSide: `a`, vSide: `b` },
+            { u: lk.b, uPid: lk.pidB, v: lk.a, vPid: lk.pidA, uSide: `b`, vSide: `a` }
+          ];
+          sides.forEach(function (s) {
+            if (s.v === root.id || rpc[s.u] === Infinity) return;
+            const candCost = rpc[s.u] + lk.cost;
+            const cur = bestUpstream[s.v];
+            let better = false;
+            if (!cur || candCost < rpc[s.v]) {
+              better = !cur || candCost < rpc[s.v];
+            } else if (candCost === rpc[s.v]) {
+              const cmpNb = compareBridgeId(swMap[s.u], swMap[cur.neighborId]);
+              if (cmpNb < 0) {
+                better = true;
+              } else if (cmpNb === 0) {
+                if (s.uPid < cur.neighborPid) {
+                  better = true;
+                } else if (s.uPid === cur.neighborPid && s.vPid < cur.localPid) {
+                  better = true;
+                }
+              }
+            }
+            if (better) {
+              rpc[s.v] = candCost;
+              bestUpstream[s.v] = {
+                linkId: lk.id,
+                localSide: s.vSide,
+                localPortKey: portKey(lk.id, s.vSide),
+                neighborId: s.u,
+                neighborPid: s.uPid,
+                localPid: s.vPid
+              };
+            }
+          });
+        });
+      }
+
+      // 3. Assign roles on every link
+      const portRoles = {};
+      const linkWinners = {};
+      const rootPortsBySwitch = {};
+      switches.forEach(function (sw) {
+        if (sw.id !== root.id && bestUpstream[sw.id]) {
+          rootPortsBySwitch[sw.id] = bestUpstream[sw.id].localPortKey;
+        }
+      });
+
+      links.forEach(function (lk) {
+        const rpcA = rpc[lk.a];
+        const rpcB = rpc[lk.b];
+        let aWins = false;
+        if (rpcA !== rpcB) {
+          aWins = rpcA < rpcB;
+        } else {
+          const cmp = compareBridgeId(swMap[lk.a], swMap[lk.b]);
+          if (cmp !== 0) {
+            aWins = cmp < 0;
+          } else {
+            aWins = lk.pidA <= lk.pidB;
+          }
+        }
+        const keyA = portKey(lk.id, `a`);
+        const keyB = portKey(lk.id, `b`);
+        if (aWins) {
+          portRoles[keyA] = `DP`;
+          portRoles[keyB] = (rootPortsBySwitch[lk.b] === keyB) ? `RP` : `BLK`;
+          linkWinners[lk.id] = { dpSide: `a`, dpSwitch: lk.a, otherSwitch: lk.b };
+        } else {
+          portRoles[keyB] = `DP`;
+          portRoles[keyA] = (rootPortsBySwitch[lk.a] === keyA) ? `RP` : `BLK`;
+          linkWinners[lk.id] = { dpSide: `b`, dpSwitch: lk.b, otherSwitch: lk.a };
+        }
+      });
+
+      return {
+        rootId: root.id,
+        rpc: rpc,
+        bestUpstream: bestUpstream,
+        portRoles: portRoles,
+        linkWinners: linkWinners,
+        expectedBlocked: links.length - (switches.length - 1)
+      };
+    }
+
+    function computeUserReachabilityAndLoops(scenario, userPorts) {
+      const activeEdges = [];
+      scenario.links.forEach(function (lk) {
+        const rA = userPorts[portKey(lk.id, `a`)];
+        const rB = userPorts[portKey(lk.id, `b`)];
+        const aForward = (rA === `RP` || rA === `DP`);
+        const bForward = (rB === `RP` || rB === `DP`);
+        if (aForward && bForward) {
+          activeEdges.push(lk);
+        }
+      });
+
+      // Detect cycle among activeEdges using Union-Find
+      const parent = {};
+      scenario.switches.forEach(function (sw) { parent[sw.id] = sw.id; });
+      function find(x) {
+        while (parent[x] !== x) {
+          parent[x] = parent[parent[x]];
+          x = parent[x];
+        }
+        return x;
+      }
+      let hasLoop = false;
+      const loopLinkIds = {};
+      activeEdges.forEach(function (lk) {
+        const ra = find(lk.a);
+        const rb = find(lk.b);
+        if (ra === rb) {
+          hasLoop = true;
+          loopLinkIds[lk.id] = true;
+        } else {
+          parent[ra] = rb;
+        }
+      });
+
+      const roots = {};
+      scenario.switches.forEach(function (sw) { roots[find(sw.id)] = true; });
+      const connected = Object.keys(roots).length === 1;
+
+      return {
+        hasLoop: hasLoop,
+        loopLinkIds: loopLinkIds,
+        connected: connected,
+        activeCount: activeEdges.length
+      };
+    }
+
+    function getBandName(cost) {
+      if (cost <= 2) return `10 Гбит/с`;
+      if (cost <= 4) return `1 Гбит/с`;
+      if (cost <= 19) return `100 Мбит/с`;
+      if (cost >= 100) return `10 Мбит/с`;
+      return `Канал`;
+    }
+
+    function getCurrentStateObj() {
+      return ensureScenarioState(appState.activeScenarioId);
+    }
+
+    function selectScenario(id) {
+      appState.activeScenarioId = id;
+      appState.walkthroughActive = false;
+      appState.walkthroughStep = 0;
+      renderAll();
+      persistState();
+    }
+
+    function selectTool(tool) {
+      appState.activeTool = tool;
+      renderBrushBar();
+      persistState();
+    }
+
+    function clickSwitch(swId) {
+      const st = getCurrentStateObj();
+      st.userRoot = (st.userRoot === swId) ? null : swId;
+      st.checked = false;
+      st.solved = false;
+      renderAll();
+      persistState();
+    }
+
+    function clickPort(linkId, side) {
+      const st = getCurrentStateObj();
+      const key = portKey(linkId, side);
+      const cur = st.userPorts[key] || null;
+      if (appState.activeTool === `auto`) {
+        const order = [null, `RP`, `DP`, `BLK`];
+        const idx = order.indexOf(cur);
+        const next = order[(idx + 1) % order.length];
+        if (next === null) {
+          delete st.userPorts[key];
+        } else {
+          st.userPorts[key] = next;
+        }
+      } else {
+        if (cur === appState.activeTool) {
+          delete st.userPorts[key];
+        } else {
+          st.userPorts[key] = appState.activeTool;
+        }
+      }
+      st.checked = false;
+      st.solved = false;
+      renderAll();
+      persistState();
+    }
+
+    function checkSolution() {
+      const st = getCurrentStateObj();
+      st.checked = true;
+      const solution = solveSTP(st.customData);
+      let allCorrect = (st.userRoot === solution.rootId);
+      st.customData.links.forEach(function (lk) {
+        const kA = portKey(lk.id, `a`);
+        const kB = portKey(lk.id, `b`);
+        if (st.userPorts[kA] !== solution.portRoles[kA] || st.userPorts[kB] !== solution.portRoles[kB]) {
+          allCorrect = false;
+        }
+      });
+      st.solved = allCorrect;
+      renderAll();
+      persistState();
+    }
+
+    function resetCurrent() {
+      const st = getCurrentStateObj();
+      st.userRoot = null;
+      st.userPorts = {};
+      st.checked = false;
+      st.solved = false;
+      appState.walkthroughActive = false;
+      renderAll();
+      persistState();
+    }
+
+    function toggleWalkthrough() {
+      appState.walkthroughActive = !appState.walkthroughActive;
+      appState.walkthroughStep = 0;
+      renderWalkthrough();
+      renderSvg();
+    }
+
+    function closeWalkthrough() {
+      appState.walkthroughActive = false;
+      renderWalkthrough();
+      renderSvg();
+    }
+
+    function stepWalkthrough(delta) {
+      const next = appState.walkthroughStep + delta;
+      if (next >= 0 && next <= 3) {
+        appState.walkthroughStep = next;
+        renderWalkthrough();
+        renderSvg();
+      }
+    }
+
+    function toggleEditor() {
+      appState.editorOpen = !appState.editorOpen;
+      const body = document.getElementById(`editor-body`);
+      const btn = document.getElementById(`editor-toggle-btn`);
+      const lbl = document.getElementById(`editor-toggle-label`);
+      if (body) body.classList.toggle(`is-hidden`, !appState.editorOpen);
+      if (btn) btn.setAttribute(`aria-expanded`, appState.editorOpen ? `true` : `false`);
+      if (lbl) lbl.textContent = appState.editorOpen ? `СВЕРНУТЬ` : `РАЗВЕРНУТЬ`;
+    }
+
+    function updateSwitchParam(swId, field, value) {
+      const st = getCurrentStateObj();
+      const sw = st.customData.switches.find(function (s) { return s.id === swId; });
+      if (!sw) return;
+      if (field === `priority`) {
+        const num = parseInt(value, 10);
+        if (!isNaN(num)) sw.priority = Math.max(0, Math.min(61440, num));
+      } else if (field === `mac`) {
+        sw.mac = String(value).trim().toUpperCase();
+      }
+      st.checked = false;
+      st.solved = false;
+      renderAll();
+      persistState();
+    }
+
+    function updateLinkCost(linkId, value) {
+      const st = getCurrentStateObj();
+      const lk = st.customData.links.find(function (l) { return l.id === linkId; });
+      if (!lk) return;
+      const num = parseInt(value, 10);
+      if (!isNaN(num) && num >= 1 && num <= 65535) {
+        lk.cost = num;
+      }
+      st.checked = false;
+      st.solved = false;
+      renderAll();
+      persistState();
+    }
+
+    function resetScenarioParams() {
+      const st = getCurrentStateObj();
+      const base = DEFAULT_SCENARIOS.find(function (s) { return s.id === appState.activeScenarioId; });
+      if (!base) return;
+      st.customData = cloneScenario(base);
+      st.checked = false;
+      st.solved = false;
+      renderAll();
+      renderEditor();
+      persistState();
+    }
+
+    function renderScenarioTabs() {
+      const container = document.getElementById(`scenario-tabs`);
+      if (!container) return;
+      container.innerHTML = ``;
+      DEFAULT_SCENARIOS.forEach(function (sc) {
+        const st = ensureScenarioState(sc.id);
+        const btn = document.createElement(`button`);
+        btn.type = `button`;
+        btn.className = `scenario-tab` + (sc.id === appState.activeScenarioId ? ` is-active` : ``);
+        btn.onclick = function () { selectScenario(sc.id); };
+
+        const codeSpan = document.createElement(`span`);
+        codeSpan.className = `tab-code`;
+        codeSpan.textContent = sc.code;
+        btn.appendChild(codeSpan);
+
+        const textSpan = document.createElement(`span`);
+        textSpan.textContent = sc.tabLabel;
+        btn.appendChild(textSpan);
+
+        if (st.solved) {
+          const checkSpan = document.createElement(`span`);
+          checkSpan.className = `tab-solved-icon`;
+          checkSpan.setAttribute(`aria-label`, `Решено`);
+          checkSpan.innerHTML = `<i data-lucide="check" style="width:16px;height:16px;" aria-hidden="true"></i>`;
+          btn.appendChild(checkSpan);
+        }
+        container.appendChild(btn);
+      });
+    }
+
+    function renderBrushBar() {
+      const tools = [`auto`, `RP`, `DP`, `BLK`];
+      tools.forEach(function (t) {
+        const btn = document.getElementById(`brush-` + t);
+        if (btn) {
+          btn.classList.toggle(`is-active`, appState.activeTool === t);
+        }
+      });
+    }
+
+    function renderKpis(st, solution) {
+      const data = st.customData;
+      const totalPorts = data.links.length * 2;
+      const assignedCount = Object.keys(st.userPorts).length;
+      const blockedLinksCount = data.links.filter(function (lk) {
+        return st.userPorts[portKey(lk.id, `a`)] === `BLK` || st.userPorts[portKey(lk.id, `b`)] === `BLK`;
+      }).length;
+
+      const rootEl = document.getElementById(`kpi-root`);
+      const rootSubEl = document.getElementById(`kpi-root-sub`);
+      if (rootEl && rootSubEl) {
+        if (st.userRoot) {
+          const sw = data.switches.find(function (s) { return s.id === st.userRoot; });
+          rootEl.textContent = st.userRoot;
+          rootSubEl.textContent = sw ? (`Priority ` + sw.priority + ` · ` + sw.mac) : ``;
+        } else {
+          rootEl.textContent = `Не выбран`;
+          rootSubEl.textContent = `Кликните по коммутатору на схеме`;
+        }
+      }
+
+      const portsEl = document.getElementById(`kpi-ports`);
+      if (portsEl) portsEl.textContent = assignedCount + ` / ` + totalPorts;
+
+      const blockedEl = document.getElementById(`kpi-blocked`);
+      const blockedSubEl = document.getElementById(`kpi-blocked-sub`);
+      if (blockedEl) blockedEl.textContent = blockedLinksCount + ` / ` + solution.expectedBlocked;
+      if (blockedSubEl) {
+        blockedSubEl.textContent = `E (` + data.links.length + `) − (V (` + data.switches.length + `) − 1) = ` + solution.expectedBlocked;
+      }
+
+      const statusEl = document.getElementById(`kpi-status`);
+      const statusSubEl = document.getElementById(`kpi-status-sub`);
+      if (statusEl && statusSubEl) {
+        statusEl.classList.remove(`status-good`, `status-warn`, `status-bad`);
+        const reach = computeUserReachabilityAndLoops(data, st.userPorts);
+        if (st.checked && st.solved) {
+          statusEl.textContent = `Дерево построено`;
+          statusEl.classList.add(`status-good`);
+          statusSubEl.textContent = `Петли устранены, все узлы связны`;
+        } else if (reach.hasLoop) {
+          statusEl.textContent = `Обнаружена петля`;
+          statusEl.classList.add(`status-bad`);
+          statusSubEl.textContent = `В активном кольце есть замкнутый цикл`;
+        } else if (assignedCount < totalPorts || !st.userRoot) {
+          statusEl.textContent = `В процессе разметки`;
+          statusEl.classList.add(`status-warn`);
+          statusSubEl.textContent = `Назначьте Root Bridge и роли всех портов`;
+        } else if (!reach.connected) {
+          statusEl.textContent = `Сеть разорвана`;
+          statusEl.classList.add(`status-bad`);
+          statusSubEl.textContent = `Заблокированы лишние каналы`;
+        } else {
+          statusEl.textContent = `Готово к проверке`;
+          statusSubEl.textContent = `Нажмите «Проверить решение»`;
+        }
+      }
+    }
+
+    function createSvgEl(tag, attrs) {
+      const el = document.createElementNS(`http://www.w3.org/2000/svg`, tag);
+      if (attrs) {
+        Object.keys(attrs).forEach(function (k) {
+          el.setAttribute(k, String(attrs[k]));
+        });
+      }
+      return el;
+    }
+
+    function renderSvg() {
+      const svg = document.getElementById(`topology-svg`);
+      if (!svg) return;
+      svg.innerHTML = ``;
+
+      const st = getCurrentStateObj();
+      const data = st.customData;
+      const solution = solveSTP(data);
+      const swMap = {};
+      data.switches.forEach(function (sw) { swMap[sw.id] = sw; });
+      const reach = computeUserReachabilityAndLoops(data, st.userPorts);
+
+      const walkOn = appState.walkthroughActive;
+      const walkStep = appState.walkthroughStep;
+
+      // 1. Draw Links first
+      data.links.forEach(function (lk) {
+        const swA = swMap[lk.a];
+        const swB = swMap[lk.b];
+        if (!swA || !swB) return;
+
+        const rA = st.userPorts[portKey(lk.id, `a`)];
+        const rB = st.userPorts[portKey(lk.id, `b`)];
+        const isBlocked = (rA === `BLK` || rB === `BLK`);
+        const isActiveTree = ((rA === `RP` || rA === `DP`) && (rB === `RP` || rB === `DP`) && !reach.loopLinkIds[lk.id]);
+        const isLoopErr = Boolean(reach.loopLinkIds[lk.id]);
+
+        let lineClass = `svg-link-line`;
+        if (walkOn) {
+          if (walkStep === 3 && (solution.portRoles[portKey(lk.id, `a`)] === `BLK` || solution.portRoles[portKey(lk.id, `b`)] === `BLK`)) {
+            lineClass += ` is-blocked`;
+          } else if (walkStep >= 1) {
+            lineClass += ` is-walk-focus`;
+          }
+        } else {
+          if (isBlocked) lineClass += ` is-blocked`;
+          else if (isLoopErr) lineClass += ` is-loop-err`;
+          else if (isActiveTree) lineClass += ` is-active-tree`;
+        }
+
+        svg.appendChild(createSvgEl(`line`, {
+          x1: swA.x,
+          y1: swA.y,
+          x2: swB.x,
+          y2: swB.y,
+          class: lineClass
+        }));
+
+        // Midpoint Cost badge
+        const mx = (swA.x + swB.x) / 2;
+        const my = (swA.y + swB.y) / 2;
+        const costG = createSvgEl(`g`, { 'aria-hidden': `true` });
+        const costW = 76;
+        const costH = 34;
+        costG.appendChild(createSvgEl(`rect`, {
+          x: mx - costW / 2,
+          y: my - costH / 2,
+          width: costW,
+          height: costH,
+          class: `svg-cost-bg` + ((isBlocked || (walkOn && walkStep === 3 && (solution.portRoles[portKey(lk.id, `a`)] === `BLK` || solution.portRoles[portKey(lk.id, `b`)] === `BLK`))) ? ` is-blocked` : ``)
+        }));
+
+        const t1 = createSvgEl(`text`, { x: mx, y: my - 2, class: `svg-cost-text` });
+        t1.textContent = `Cost: ` + lk.cost;
+        costG.appendChild(t1);
+
+        const t2 = createSvgEl(`text`, { x: mx, y: my + 11, class: `svg-cost-sub` });
+        t2.textContent = (isBlocked ? `✕ Петля` : getBandName(lk.cost));
+        costG.appendChild(t2);
+
+        svg.appendChild(costG);
+      });
+
+      // 2. Draw Port Badges along links
+      data.links.forEach(function (lk) {
+        const swA = swMap[lk.a];
+        const swB = swMap[lk.b];
+        if (!swA || !swB) return;
+
+        // Compute parametric placement outside switch boxes (174x72)
+        function placePort(swFrom, swTo, linkId, side, portName, pid) {
+          const dx = swTo.x - swFrom.x;
+          const dy = swTo.y - swFrom.y;
+          // t ratio where link exits box (halfW=87, halfH=36) plus margin
+          const tx = Math.abs(dx) > 1 ? 87 / Math.abs(dx) : 1;
+          const ty = Math.abs(dy) > 1 ? 36 / Math.abs(dy) : 1;
+          const tExit = Math.min(tx, ty);
+          const tPos = tExit + (0.5 - tExit) * 0.42;
+          const px = swFrom.x + dx * tPos;
+          const py = swFrom.y + dy * tPos;
+
+          const role = st.userPorts[portKey(linkId, side)] || null;
+          const targetRole = solution.portRoles[portKey(linkId, side)];
+          const isWrong = st.checked && (role !== targetRole);
+          const isRight = st.checked && (role === targetRole);
+
+          let gClass = `svg-port-group`;
+          if (role) gClass += ` role-` + role;
+          if (isWrong) gClass += ` is-wrong`;
+
+          const g = createSvgEl(`g`, {
+            class: gClass,
+            role: `button`,
+            tabindex: `0`,
+            'aria-label': `Порт ` + swFrom.id + ` ` + portName + ` (Port ID 128.` + pid + `), текущая роль: ` + (role || `не назначена`)
+          });
+          g.addEventListener(`click`, function () { clickPort(linkId, side); });
+          g.addEventListener(`keydown`, function (e) {
+            if (e.key === `Enter` || e.key === ` `) {
+              e.preventDefault();
+              clickPort(linkId, side);
+            }
+          });
+
+          // 48x44 invisible hit area for >=44px touch target
+          g.appendChild(createSvgEl(`rect`, {
+            x: px - 28,
+            y: py - 24,
+            width: 56,
+            height: 48,
+            class: `svg-port-hit`
+          }));
+
+          // Port box
+          g.appendChild(createSvgEl(`rect`, {
+            x: px - 25,
+            y: py - 18,
+            width: 50,
+            height: 36,
+            class: `svg-port-box`
+          }));
+
+          const pNameText = createSvgEl(`text`, { x: px, y: py - 4, class: `svg-port-label` });
+          pNameText.textContent = portName;
+          // If filled with dark role color, use white for top label too
+          if (role) pNameText.style.fill = `var(--on-primary)`;
+          g.appendChild(pNameText);
+
+          const pRoleText = createSvgEl(`text`, { x: px, y: py + 11, class: `svg-port-role` });
+          pRoleText.textContent = role || `—`;
+          g.appendChild(pRoleText);
+
+          // Validation indicator badge
+          if (st.checked) {
+            const bx = px + 22;
+            const by = py - 16;
+            g.appendChild(createSvgEl(`rect`, {
+              x: bx - 8,
+              y: by - 8,
+              width: 16,
+              height: 16,
+              class: `svg-port-check-badge` + (isWrong ? ` is-err` : ``)
+            }));
+            const bt = createSvgEl(`text`, {
+              x: bx,
+              y: by + 4,
+              class: `svg-port-check-text` + (isWrong ? ` is-err` : ``)
+            });
+            bt.textContent = isRight ? `✓` : `!`;
+            g.appendChild(bt);
+          }
+
+          svg.appendChild(g);
+        }
+
+        placePort(swA, swB, lk.id, `a`, lk.portA, lk.pidA);
+        placePort(swB, swA, lk.id, `b`, lk.portB, lk.pidB);
+      });
+
+      // 3. Draw Switch Boxes on top
+      data.switches.forEach(function (sw) {
+        const w = 174;
+        const h = 72;
+        const x0 = sw.x - w / 2;
+        const y0 = sw.y - h / 2;
+        const isRoot = (st.userRoot === sw.id);
+        const isRootWrong = st.checked && isRoot && (st.userRoot !== solution.rootId);
+
+        let swClass = `svg-switch-group`;
+        if (isRoot) swClass += ` is-root`;
+        if (isRootWrong) swClass += ` is-error`;
+
+        const g = createSvgEl(`g`, {
+          class: swClass,
+          role: `button`,
+          tabindex: `0`,
+          'aria-label': `Коммутатор ` + sw.id + `, приоритет ` + sw.priority + `, MAC ` + sw.mac + (isRoot ? `, выбран как Root Bridge` : `, нажать для выбора Root Bridge`)
+        });
+        g.addEventListener(`click`, function () { clickSwitch(sw.id); });
+        g.addEventListener(`keydown`, function (e) {
+          if (e.key === `Enter` || e.key === ` `) {
+            e.preventDefault();
+            clickSwitch(sw.id);
+          }
+        });
+
+        g.appendChild(createSvgEl(`rect`, {
+          x: x0,
+          y: y0,
+          width: w,
+          height: h,
+          class: `svg-switch-rect`
+        }));
+
+        const nameT = createSvgEl(`text`, { x: x0 + 12, y: y0 + 23, class: `svg-switch-name` });
+        nameT.textContent = sw.id;
+        g.appendChild(nameT);
+
+        if (isRoot) {
+          g.appendChild(createSvgEl(`rect`, {
+            x: x0 + w - 84,
+            y: y0 + 8,
+            width: 74,
+            height: 18,
+            class: `svg-root-pill`
+          }));
+          const rt = createSvgEl(`text`, { x: x0 + w - 47, y: y0 + 21, class: `svg-root-pill-text` });
+          rt.textContent = `ROOT BRIDGE`;
+          g.appendChild(rt);
+        }
+
+        const prioT = createSvgEl(`text`, { x: x0 + 12, y: y0 + 42, class: `svg-switch-meta` });
+        prioT.textContent = `Priority: ` + sw.priority;
+        g.appendChild(prioT);
+
+        const macT = createSvgEl(`text`, { x: x0 + 12, y: y0 + 58, class: `svg-switch-meta` });
+        macT.textContent = sw.mac;
+        g.appendChild(macT);
+
+        if (walkOn && walkStep >= 1) {
+          g.appendChild(createSvgEl(`rect`, {
+            x: x0 + w - 58,
+            y: y0 + 46,
+            width: 50,
+            height: 18,
+            class: `svg-rpc-pill`
+          }));
+          const rpt = createSvgEl(`text`, { x: x0 + w - 52, y: y0 + 59, class: `svg-rpc-text` });
+          rpt.textContent = `RPC: ` + solution.rpc[sw.id];
+          g.appendChild(rpt);
+        }
+
+        svg.appendChild(g);
+      });
+    }
+
+    function renderWalkthrough() {
+      const box = document.getElementById(`walkthrough-box`);
+      const lbl = document.getElementById(`walkthrough-step-label`);
+      const txt = document.getElementById(`walkthrough-text`);
+      const prev = document.getElementById(`btn-walk-prev`);
+      const next = document.getElementById(`btn-walk-next`);
+      if (!box || !lbl || !txt) return;
+
+      box.classList.toggle(`is-hidden`, !appState.walkthroughActive);
+      if (!appState.walkthroughActive) return;
+
+      const st = getCurrentStateObj();
+      const data = st.customData;
+      const sol = solveSTP(data);
+      const step = appState.walkthroughStep;
+
+      lbl.textContent = `ШАГ ` + (step + 1) + ` ИЗ 4`;
+      if (prev) prev.disabled = (step === 0);
+      if (next) next.disabled = (step === 3);
+
+      if (step === 0) {
+        const rootSw = data.switches.find(function (s) { return s.id === sol.rootId; });
+        txt.innerHTML = `<strong>1. Выбор корневого коммутатора (Root Bridge):</strong> побеждает <strong>` + sol.rootId + `</strong> (Priority ` + rootSw.priority + `, MAC <span class="mono-cell">` + rootSw.mac + `</span>) как узел с наименьшим Bridge ID. Все порты на <strong>` + sol.rootId + `</strong> становятся <strong>Designated Port (DP)</strong>.`;
+      } else if (step === 1) {
+        const parts = data.switches.filter(function (s) { return s.id !== sol.rootId; }).map(function (s) {
+          const up = sol.bestUpstream[s.id];
+          const lk = data.links.find(function (l) { return l.id === up.linkId; });
+          const pName = up.localSide === `a` ? lk.portA : lk.portB;
+          return `<strong>` + s.id + `</strong>: RPC = ` + sol.rpc[s.id] + ` (порт <strong>` + pName + `</strong> к ` + up.neighborId + ` → <strong>RP</strong>)`;
+        });
+        txt.innerHTML = `<strong>2. Выбор корневых портов (Root Port):</strong> некорневые узлы выбирают минимальную стоимость пути к ` + sol.rootId + `: ` + parts.join(`; `) + `.`;
+      } else if (step === 2) {
+        const segs = data.links.map(function (lk) {
+          const w = sol.linkWinners[lk.id];
+          const pName = w.dpSide === `a` ? lk.portA : lk.portB;
+          return lk.a + `–` + lk.b + `: DP на <strong>` + w.dpSwitch + `:` + pName + `</strong> (RPC ` + sol.rpc[w.dpSwitch] + `)`;
+        });
+        txt.innerHTML = `<strong>3. Определение Designated Port (DP) на сегментах:</strong> в каждом канале побеждает сторона с меньшим Root Path Cost (при равенстве — с меньшим Bridge ID): ` + segs.join(`; `) + `.`;
+      } else {
+        const blocked = [];
+        data.links.forEach(function (lk) {
+          if (sol.portRoles[portKey(lk.id, `a`)] === `BLK`) {
+            blocked.push(`<strong>` + lk.a + `:` + lk.portA + `</strong> (канал ` + lk.a + `–` + lk.b + `)`);
+          }
+          if (sol.portRoles[portKey(lk.id, `b`)] === `BLK`) {
+            blocked.push(`<strong>` + lk.b + `:` + lk.portB + `</strong> (канал ` + lk.a + `–` + lk.b + `)`);
+          }
+        });
+        txt.innerHTML = `<strong>4. Блокировка избыточных связей (BLK):</strong> порты, не ставшие ни RP, ни DP, переводятся в состояние блокировки: ` + blocked.join(`, `) + `. Петля разорвана!`;
+      }
+    }
+
+    function renderInspector(st, solution) {
+      const data = st.customData;
+
+      // Feedback banner
+      const fbBox = document.getElementById(`feedback-box`);
+      const fbTitle = document.getElementById(`feedback-title`);
+      const fbSummary = document.getElementById(`feedback-summary`);
+      const fbList = document.getElementById(`feedback-list`);
+
+      if (fbBox && fbTitle && fbSummary && fbList) {
+        fbBox.classList.remove(`is-success`, `is-error`, `is-warn`);
+        fbList.innerHTML = ``;
+        fbList.classList.add(`is-hidden`);
+
+        if (!st.checked) {
+          fbTitle.innerHTML = `<i data-lucide="info" aria-hidden="true"></i><span>Порядок выполнения</span>`;
+          fbSummary.textContent = `1) Кликните по коммутатору с наименьшим Bridge ID. 2) Назначьте RP, DP и BLK на концах каналов. 3) Нажмите «Проверить решение».`;
+        } else if (st.solved) {
+          fbBox.classList.add(`is-success`);
+          fbTitle.innerHTML = `<i data-lucide="check-circle-2" aria-hidden="true"></i><span>Верно! Связующее дерево построено</span>`;
+          fbSummary.textContent = `Root Bridge (` + solution.rootId + `), все Root Port, Designated Port и блокировки (BLK) определены точно по алгоритму IEEE 802.1D. Коммутационная петля полностью устранена.`;
+        } else {
+          fbBox.classList.add(`is-error`);
+          fbTitle.innerHTML = `<i data-lucide="alert-circle" aria-hidden="true"></i><span>Найдены расхождения с алгоритмом STP</span>`;
+          const errs = [];
+
+          if (!st.userRoot) {
+            errs.push(`Не выбран Root Bridge. Наименьший Bridge ID у коммутатора ` + solution.rootId + `.`);
+          } else if (st.userRoot !== solution.rootId) {
+            const uSw = data.switches.find(function (s) { return s.id === st.userRoot; });
+            const rSw = data.switches.find(function (s) { return s.id === solution.rootId; });
+            if (uSw && rSw) {
+              const reason = uSw.priority !== rSw.priority
+                ? `меньший Priority (` + rSw.priority + ` < ` + uSw.priority + `)`
+                : `меньший MAC-адрес (` + rSw.mac + ` < ` + uSw.mac + `) при равном Priority`;
+              errs.push(`Неверный Root Bridge (` + st.userRoot + `): у ` + solution.rootId + ` ` + reason + `.`);
+            }
+          }
+
+          data.links.forEach(function (lk) {
+            [`a`, `b`].forEach(function (side) {
+              const key = portKey(lk.id, side);
+              const uRole = st.userPorts[key];
+              const expRole = solution.portRoles[key];
+              const swName = side === `a` ? lk.a : lk.b;
+              const pName = side === `a` ? lk.portA : lk.portB;
+              if (uRole !== expRole) {
+                let hint = `должен быть ` + expRole;
+                if (expRole === `DP` && swName === solution.rootId) {
+                  hint = `должен быть DP (все порты Root Bridge всегда DP)`;
+                } else if (expRole === `RP`) {
+                  hint = `должен быть RP (минимальная стоимость до ` + solution.rootId + `: ` + solution.rpc[swName] + `)`;
+                } else if (expRole === `BLK`) {
+                  hint = `должен быть BLK (проигрывает по стоимости или Bridge ID на сегменте ` + lk.a + `–` + lk.b + `)`;
+                }
+                errs.push(`Порт ` + swName + `:` + pName + ` (` + (uRole || `не назначен`) + `) — ` + hint + `.`);
+              }
+            });
+          });
+
+          fbSummary.textContent = `Проверьте следующие позиции (выделены на схеме красным):`;
+          errs.slice(0, 6).forEach(function (msg) {
+            const li = document.createElement(`li`);
+            li.textContent = msg;
+            fbList.appendChild(li);
+          });
+          if (errs.length > 6) {
+            const li = document.createElement(`li`);
+            li.textContent = `И ещё ` + (errs.length - 6) + ` портов без корректной роли.`;
+            fbList.appendChild(li);
+          }
+          fbList.classList.remove(`is-hidden`);
+        }
+      }
+
+      // Step 1 badge & table
+      const b1 = document.getElementById(`badge-step1`);
+      if (b1) {
+        b1.className = `tag`;
+        if (!st.userRoot) {
+          b1.classList.add(`is-neutral`);
+          b1.textContent = `Не выбран`;
+        } else if (st.checked) {
+          if (st.userRoot === solution.rootId) {
+            b1.classList.add(`is-good`);
+            b1.textContent = st.userRoot + ` · Верно`;
+          } else {
+            b1.classList.add(`is-err`);
+            b1.textContent = st.userRoot + ` · Ошибка`;
+          }
+        } else {
+          b1.textContent = `Выбран ` + st.userRoot;
+        }
+      }
+
+      const tSw = document.getElementById(`table-switches`);
+      if (tSw) {
+        tSw.innerHTML = ``;
+        data.switches.forEach(function (sw) {
+          const tr = document.createElement(`tr`);
+          if (st.userRoot === sw.id) tr.classList.add(`is-selected`);
+          const statusText = (st.userRoot === sw.id) ? `Root Bridge` : `Некорневой`;
+          tr.innerHTML =
+            `<td><strong>` + sw.id + `</strong></td>` +
+            `<td class="num">` + sw.priority + `</td>` +
+            `<td class="mono-cell">` + sw.mac + `</td>` +
+            `<td>` + statusText + `</td>`;
+          tSw.appendChild(tr);
+        });
+      }
+
+      // Step 2 badge & RP table
+      const nonRootSwitches = data.switches.filter(function (s) { return s.id !== (st.userRoot || solution.rootId); });
+      let rpAssigned = 0;
+      const tRp = document.getElementById(`table-rp`);
+      if (tRp) {
+        tRp.innerHTML = ``;
+        data.switches.forEach(function (sw) {
+          if (sw.id === st.userRoot) return;
+          const userRpPorts = [];
+          data.links.forEach(function (lk) {
+            if (lk.a === sw.id && st.userPorts[portKey(lk.id, `a`)] === `RP`) userRpPorts.push(lk.portA + ` (→` + lk.b + `)`);
+            if (lk.b === sw.id && st.userPorts[portKey(lk.id, `b`)] === `RP`) userRpPorts.push(lk.portB + ` (→` + lk.a + `)`);
+          });
+          if (userRpPorts.length === 1) rpAssigned++;
+          const tr = document.createElement(`tr`);
+          const costDisplay = (st.checked || appState.walkthroughActive) && sw.id !== solution.rootId ? solution.rpc[sw.id] : `—`;
+          tr.innerHTML =
+            `<td><strong>` + sw.id + `</strong></td>` +
+            `<td class="mono-cell">` + (userRpPorts.length ? userRpPorts.join(`, `) : `Не выбран`) + `</td>` +
+            `<td class="num">` + costDisplay + `</td>`;
+          tRp.appendChild(tr);
+        });
+      }
+
+      const b2 = document.getElementById(`badge-step2`);
+      if (b2) {
+        b2.className = `tag`;
+        if (rpAssigned === 0) {
+          b2.classList.add(`is-neutral`);
+          b2.textContent = `0 / ` + nonRootSwitches.length;
+        } else if (st.checked && st.solved) {
+          b2.classList.add(`is-good`);
+          b2.textContent = `Верно`;
+        } else {
+          b2.textContent = rpAssigned + ` / ` + nonRootSwitches.length + ` RP`;
+        }
+      }
+
+      // Step 3 badge & Links table
+      const tLk = document.getElementById(`table-links`);
+      let blkCount = 0;
+      if (tLk) {
+        tLk.innerHTML = ``;
+        data.links.forEach(function (lk) {
+          const rA = st.userPorts[portKey(lk.id, `a`)] || `—`;
+          const rB = st.userPorts[portKey(lk.id, `b`)] || `—`;
+          if (rA === `BLK` || rB === `BLK`) blkCount++;
+          const tr = document.createElement(`tr`);
+          tr.innerHTML =
+            `<td><strong>` + lk.a + `</strong>:` + lk.portA + ` ↔ <strong>` + lk.b + `</strong>:` + lk.portB + `</td>` +
+            `<td class="num">` + lk.cost + `</td>` +
+            `<td class="mono-cell">` + rA + ` / ` + rB + `</td>`;
+          tLk.appendChild(tr);
+        });
+      }
+
+      const b3 = document.getElementById(`badge-step3`);
+      if (b3) {
+        b3.className = `tag`;
+        if (st.checked && st.solved) {
+          b3.classList.add(`is-good`);
+          b3.textContent = `Петли разорваны`;
+        } else if (blkCount === solution.expectedBlocked) {
+          b3.textContent = `Блокировок: ` + blkCount + ` / ` + solution.expectedBlocked;
+        } else {
+          b3.classList.add(`is-neutral`);
+          b3.textContent = `BLK: ` + blkCount + ` / ` + solution.expectedBlocked;
+        }
+      }
+    }
+
+    function renderEditor() {
+      const swBox = document.getElementById(`editor-switches`);
+      const lkBox = document.getElementById(`editor-links`);
+      if (!swBox || !lkBox) return;
+
+      const st = getCurrentStateObj();
+      const data = st.customData;
+      const prioOptions = [0, 4096, 8192, 12288, 16384, 20480, 24576, 28672, 32768, 36864, 40960, 45056, 49152, 53248, 57344, 61440];
+
+      swBox.innerHTML = ``;
+      data.switches.forEach(function (sw) {
+        const row = document.createElement(`div`);
+        row.className = `field-row`;
+
+        const g1 = document.createElement(`div`);
+        g1.className = `field-group`;
+        const l1 = document.createElement(`label`);
+        l1.className = `field-label`;
+        l1.setAttribute(`for`, `ed-prio-` + sw.id);
+        l1.textContent = sw.id + ` · Bridge Priority`;
+        const sel = document.createElement(`select`);
+        sel.id = `ed-prio-` + sw.id;
+        sel.className = `carbon-select`;
+        prioOptions.forEach(function (p) {
+          const opt = document.createElement(`option`);
+          opt.value = String(p);
+          opt.textContent = String(p) + (p === 32768 ? ` (по умолч.)` : ``);
+          if (sw.priority === p) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        sel.onchange = function () { updateSwitchParam(sw.id, `priority`, sel.value); };
+        g1.appendChild(l1);
+        g1.appendChild(sel);
+
+        const g2 = document.createElement(`div`);
+        g2.className = `field-group`;
+        const l2 = document.createElement(`label`);
+        l2.className = `field-label`;
+        l2.setAttribute(`for`, `ed-mac-` + sw.id);
+        l2.textContent = sw.id + ` · MAC-адрес`;
+        const inp = document.createElement(`input`);
+        inp.type = `text`;
+        inp.id = `ed-mac-` + sw.id;
+        inp.className = `carbon-input is-mono`;
+        inp.value = sw.mac;
+        inp.onchange = function () { updateSwitchParam(sw.id, `mac`, inp.value); };
+        g2.appendChild(l2);
+        g2.appendChild(inp);
+
+        row.appendChild(g1);
+        row.appendChild(g2);
+        swBox.appendChild(row);
+      });
+
+      lkBox.innerHTML = ``;
+      data.links.forEach(function (lk) {
+        const row = document.createElement(`div`);
+        row.className = `field-row`;
+
+        const g1 = document.createElement(`div`);
+        g1.className = `field-group`;
+        const l1 = document.createElement(`label`);
+        l1.className = `field-label`;
+        l1.setAttribute(`for`, `ed-cost-` + lk.id);
+        l1.textContent = `Канал ` + lk.a + `–` + lk.b + ` · Стоимость (Path Cost)`;
+        const inp = document.createElement(`input`);
+        inp.type = `number`;
+        inp.min = `1`;
+        inp.max = `65535`;
+        inp.id = `ed-cost-` + lk.id;
+        inp.className = `carbon-input is-mono`;
+        inp.value = String(lk.cost);
+        inp.oninput = function () { updateLinkCost(lk.id, inp.value); };
+        g1.appendChild(l1);
+        g1.appendChild(inp);
+
+        const g2 = document.createElement(`div`);
+        g2.className = `field-group`;
+        const l2 = document.createElement(`label`);
+        l2.className = `field-label`;
+        l2.setAttribute(`for`, `ed-preset-` + lk.id);
+        l2.textContent = `Быстрый выбор скорости`;
+        const sel = document.createElement(`select`);
+        sel.id = `ed-preset-` + lk.id;
+        sel.className = `carbon-select`;
+        [
+          { v: ``, t: `— Стандарт IEEE —` },
+          { v: `2`, t: `2 (10 Гбит/с)` },
+          { v: `4`, t: `4 (1 Гбит/с)` },
+          { v: `19`, t: `19 (100 Мбит/с)` },
+          { v: `100`, t: `100 (10 Мбит/с)` }
+        ].forEach(function (o) {
+          const opt = document.createElement(`option`);
+          opt.value = o.v;
+          opt.textContent = o.t;
+          if (String(lk.cost) === o.v) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        sel.onchange = function () {
+          if (sel.value) {
+            inp.value = sel.value;
+            updateLinkCost(lk.id, sel.value);
+          }
+        };
+        g2.appendChild(l2);
+        g2.appendChild(sel);
+
+        row.appendChild(g1);
+        row.appendChild(g2);
+        lkBox.appendChild(row);
+      });
+    }
+
+    function renderAll() {
+      const st = getCurrentStateObj();
+      const data = st.customData;
+      const solution = solveSTP(data);
+
+      const titleEl = document.getElementById(`scenario-title`);
+      const formulaEl = document.getElementById(`scenario-formula`);
+      if (titleEl) titleEl.textContent = data.title;
+      if (formulaEl) formulaEl.textContent = `V = ` + data.switches.length + ` · E = ` + data.links.length;
+
+      renderScenarioTabs();
+      renderBrushBar();
+      renderKpis(st, solution);
+      renderSvg();
+      renderWalkthrough();
+      renderInspector(st, solution);
+      renderEditor();
+
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+    }
+
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        try {
+          await window.notebookAppApi.setAppState({
+            activeScenarioId: appState.activeScenarioId,
+            activeTool: appState.activeTool,
+            scenarios: appState.scenarios
+          });
+        } catch (e) {
+          // Ignore persistence errors in standalone preview
+        }
+      }
+    }
+
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            if (saved.activeScenarioId) appState.activeScenarioId = saved.activeScenarioId;
+            if (saved.activeTool) appState.activeTool = saved.activeTool;
+            if (saved.scenarios && typeof saved.scenarios === `object`) {
+              appState.scenarios = saved.scenarios;
+            }
+          }
+        } catch (e) {
+          // Fallback to defaults
+        }
+      }
+
+      DEFAULT_SCENARIOS.forEach(function (sc) {
+        ensureScenarioState(sc.id);
+      });
+
+      renderAll();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, function () {
+      initApp();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,2645 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="carbon">
+  <title>Симулятор маршрутизации IPv4 — Таблица маршрутизации, RIP и OSPF</title>
+  
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0353e9;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --status-bar-info: 3px solid var(--primary);
+      --status-bar-ok: 3px solid var(--tertiary);
+      --status-bar-err: 3px solid var(--error);
+      --status-bar-warn: 3px solid var(--warning);
+
+      /* Shared semantic & state tokens */
+      --positive: #198038;
+      --positive-container: #defbe6;
+      --warning: #804d00;
+      --warning-container: #fff1c2;
+      --error-container: #ffd7d9;
+      --purple-container: #e8daff;
+      --focus: #0f62fe;
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+    button, input, select, textarea { font-family: inherit; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1240px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Header & KPI strip */
+    .app-header {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+    }
+    .eyebrow {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      letter-spacing: 0.02em;
+      margin: 0 0 var(--space-xs) 0;
+    }
+    .headline {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline strong { font-weight: 600; }
+    .lede {
+      margin: var(--space-xs) 0 0 0;
+      color: var(--on-surface-variant);
+      max-width: 68ch;
+      font-size: var(--body-size);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: var(--space-sm);
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    /* KPI metric tiles */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-radius: 0;
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .kpi-tile.is-indicated {
+      border-bottom: var(--indicator);
+    }
+    .mono-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      letter-spacing: 0;
+    }
+    .mono-code {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 1.875rem;
+      line-height: 1.1;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-sub {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Mode Tabs */
+    .mode-tabs {
+      display: flex;
+      border-bottom: var(--rule);
+      gap: var(--space-lg);
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-xs);
+      min-height: 44px;
+      cursor: pointer;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+      font-weight: 400;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+    .tab-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      padding: 0.125rem 0.5rem;
+      border-radius: var(--rounded-full);
+    }
+    .tab-btn.is-active .tab-badge {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Buttons (Carbon) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      font-size: var(--body-size);
+      font-weight: 400;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .btn--compact {
+      min-height: 40px;
+      padding: var(--space-xs) var(--space-md);
+      gap: var(--space-sm);
+    }
+    .btn--primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn--primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+    .btn--secondary {
+      background: transparent;
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn--secondary:hover:not(:disabled) {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn--ghost {
+      background: transparent;
+      color: var(--primary);
+      padding-left: var(--space-sm);
+      padding-right: var(--space-sm);
+    }
+    .btn--ghost:hover:not(:disabled) {
+      background: var(--surface-container);
+    }
+    .btn--danger-ghost {
+      background: transparent;
+      color: var(--error);
+      border-color: var(--outline-variant);
+    }
+    .btn--danger-ghost:hover:not(:disabled) {
+      background: var(--error-container);
+      color: var(--on-surface);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Reference Drawer (inline toggleable AD & Rules reference) */
+    .ref-panel {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-left: var(--status-bar-info);
+      display: none;
+      gap: var(--space-md);
+    }
+    .ref-panel.is-open {
+      display: grid;
+    }
+    .ref-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .ref-card {
+      background: var(--background);
+      padding: var(--space-md);
+      border-top: var(--rule);
+    }
+    .ref-card h3 {
+      margin: 0 0 var(--space-sm) 0;
+      font-size: var(--subhead-size);
+      font-weight: 600;
+    }
+    .ad-mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    .ad-mini-table th, .ad-mini-table td {
+      padding: var(--space-xs) var(--space-sm);
+      border-bottom: var(--rule);
+      text-align: left;
+    }
+    .ad-mini-table th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+    }
+    .ad-mini-table td.num {
+      text-align: right;
+      font-family: var(--font-label);
+    }
+
+    /* Level Panels */
+    .level-view { display: none; gap: var(--space-lg); }
+    .level-view.is-active { display: grid; }
+
+    /* Scenario Selector Rail */
+    .scenario-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+      gap: var(--space-xs);
+      background: var(--surface-container);
+      padding: var(--space-xs);
+    }
+    .scenario-btn {
+      background: var(--background);
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      text-align: left;
+      display: grid;
+      gap: 2px;
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .scenario-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .scenario-btn.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-bottom: var(--indicator);
+    }
+    .scenario-btn__meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .scenario-btn.is-active .scenario-btn__meta {
+      color: var(--on-primary-container);
+    }
+    .scenario-btn__title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+    .status-dot {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+    }
+    .status-dot--ok { color: var(--positive); }
+    .status-dot--err { color: var(--error); }
+
+    /* Asymmetric Workspace Grid (Level 1) */
+    .l1-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .layer {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-radius: 0;
+      display: grid;
+      gap: var(--space-md);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+    }
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+    .section-title {
+      margin: 0;
+      font-size: var(--headline-size);
+      font-weight: 600;
+      line-height: 1.25;
+    }
+    .sub-title {
+      margin: 0;
+      font-size: var(--subhead-size);
+      font-weight: 600;
+    }
+
+    /* Target Packet Card */
+    .packet-card {
+      background: var(--background);
+      padding: var(--space-md);
+      border-left: var(--status-bar-info);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .packet-ip-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+    .packet-ip {
+      font-family: var(--font-label);
+      font-size: 1.625rem;
+      font-weight: 400;
+      color: var(--on-surface);
+      letter-spacing: 0;
+    }
+    .binary-box {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      background: var(--surface-container);
+      padding: var(--space-sm);
+      color: var(--on-surface);
+      display: none;
+      word-break: break-all;
+    }
+    .binary-box.is-open { display: block; }
+
+    /* Sandbox Custom IP input */
+    .sandbox-toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+    .field-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-weight: 500;
+    }
+    .input-row {
+      display: flex;
+      gap: var(--space-sm);
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+    .carbon-input {
+      height: 40px;
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      padding: 0 var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      border-radius: 0;
+      min-width: 180px;
+      flex: 1 1 180px;
+    }
+    .carbon-input.is-invalid {
+      border-bottom: 2px solid var(--error);
+    }
+    .field-error {
+      font-size: 0.8125rem;
+      color: var(--error);
+      display: none;
+    }
+    .field-error.is-visible { display: block; }
+
+    /* Answer Controls */
+    .answer-block {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .choice-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .choice-pills {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: var(--space-xs);
+    }
+    .choice-btn {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      cursor: pointer;
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .choice-btn:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+    .choice-btn.is-selected {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    .choice-btn.is-correct-choice {
+      border-left: 3px solid var(--positive);
+      background: var(--positive-container);
+      color: var(--on-surface);
+    }
+    .choice-btn.is-wrong-choice {
+      border-left: 3px solid var(--error);
+      background: var(--error-container);
+      color: var(--on-surface);
+    }
+
+    /* Routing Table (Carbon Table) */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      background: var(--background);
+      border: var(--rule);
+    }
+    .route-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+      min-width: 580px;
+    }
+    .route-table thead th {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-align: left;
+      padding: var(--space-sm) var(--space-sm);
+      border-bottom: var(--rule);
+      white-space: nowrap;
+    }
+    .route-table thead th.num { text-align: right; }
+    .route-table tbody tr {
+      cursor: pointer;
+      border-bottom: var(--rule);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .route-table tbody tr:nth-child(even) {
+      background: var(--surface-container-low);
+    }
+    .route-table tbody tr:hover {
+      background: var(--surface-container-high);
+    }
+    .route-table tbody tr.is-selected {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .route-table tbody tr.is-winner {
+      background: var(--positive-container);
+      color: var(--on-surface);
+    }
+    .route-table tbody tr.is-loser-picked {
+      background: var(--error-container);
+      color: var(--on-surface);
+    }
+    .route-table td {
+      padding: var(--space-sm);
+      vertical-align: middle;
+    }
+    .route-table td.mono {
+      font-family: var(--font-label);
+      white-space: nowrap;
+    }
+    .route-table td.num {
+      font-family: var(--font-label);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Protocol Tag */
+    .proto-tag {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 24px;
+      padding: 0 var(--space-xs);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .proto-tag--rip { background: var(--purple-container); color: var(--on-surface); }
+    .proto-tag--ospf { background: var(--primary-container); color: var(--on-primary-container); }
+    .proto-tag--static { background: var(--surface-container-high); color: var(--on-surface); }
+    .proto-tag--conn { background: var(--positive-container); color: var(--on-surface); }
+    .proto-tag--eigrp { background: var(--warning-container); color: var(--on-surface); }
+
+    /* Feedback / Trace Panel */
+    .feedback-banner {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-left: var(--status-bar-info);
+      display: none;
+      gap: var(--space-sm);
+    }
+    .feedback-banner.is-visible { display: grid; }
+    .feedback-banner.is-ok { border-left: var(--status-bar-ok); }
+    .feedback-banner.is-err { border-left: var(--status-bar-err); }
+    .feedback-banner.is-info { border-left: var(--status-bar-info); }
+
+    .trace-steps {
+      display: grid;
+      gap: var(--space-xs);
+      margin-top: var(--space-xs);
+    }
+    .trace-step {
+      background: var(--background);
+      padding: var(--space-sm) var(--space-md);
+      border-top: var(--rule);
+      display: grid;
+      gap: 2px;
+    }
+    .trace-step__head {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    /* Level 2: Topology Graph */
+    .l2-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .graph-stage {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .graph-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+    }
+    .proto-switch {
+      display: flex;
+      gap: var(--space-xs);
+      flex-wrap: wrap;
+    }
+    .proto-switch-btn {
+      min-height: 40px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--on-surface);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .proto-switch-btn.is-active-rip {
+      background: var(--purple-container);
+      border-bottom: 2px solid var(--data-2);
+      font-weight: 600;
+    }
+    .proto-switch-btn.is-active-ospf {
+      background: var(--primary-container);
+      border-bottom: 2px solid var(--data-1);
+      font-weight: 600;
+    }
+
+    .svg-wrap {
+      width: 100%;
+      min-height: 360px;
+      background: var(--surface-container-low);
+      border: var(--rule);
+      position: relative;
+    }
+    .topology-svg {
+      width: 100%;
+      height: auto;
+      min-height: 360px;
+      display: block;
+      user-select: none;
+    }
+    .svg-legend {
+      display: flex;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      align-items: center;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .swatch {
+      width: 14px;
+      height: 14px;
+      display: inline-block;
+    }
+    .swatch--rip { background: var(--data-2); }
+    .swatch--ospf { background: var(--data-1); }
+    .swatch--down { background: var(--error); }
+
+    /* Graph path builder panel */
+    .path-card {
+      background: var(--background);
+      padding: var(--space-md);
+      border-top: var(--rule);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .path-card--rip { border-left: 3px solid var(--data-2); }
+    .path-card--ospf { border-left: 3px solid var(--data-1); }
+    .path-chain {
+      font-family: var(--font-label);
+      font-size: 1rem;
+      font-weight: 500;
+      padding: var(--space-sm);
+      background: var(--surface-container);
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .neighbor-buttons {
+      display: flex;
+      gap: var(--space-xs);
+      flex-wrap: wrap;
+    }
+    .neighbor-btn {
+      min-height: 40px;
+      min-width: 64px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--background);
+      border: 1px solid var(--outline);
+      cursor: pointer;
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+    .neighbor-btn:hover:not(:disabled) {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+    .neighbor-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Footer / Sources */
+    .app-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: 0.8125rem;
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+    }
+
+    /* SVG interactive styles */
+    .graph-node { cursor: pointer; }
+    .graph-node:focus-visible { outline: 2px solid var(--focus); }
+
+    @media (max-width: 960px) {
+      .l1-workspace, .l2-workspace {
+        grid-template-columns: 1fr;
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-md);
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .btn {
+        width: 100%;
+      }
+      .header-actions .btn {
+        width: auto;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+<script>window.notebookAppApi={getAppState:()=>JSON.parse(localStorage.getItem('lab4')),setAppState:v=>localStorage.setItem('lab4',JSON.stringify(v))}</script><link rel="stylesheet" href="lab.css"></head>
+<body>
+  <div class="page-grid">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-top">
+        <div>
+          <p class="eyebrow">КОМПЬЮТЕРНЫЕ СЕТИ · ПРАКТИЧЕСКИЙ ТРЕНАЖЁР</p>
+          <h1 class="headline">Симулятор <strong>маршрутизации IPv4</strong></h1>
+          <p class="lede">
+            Определяйте победивший маршрут по длине префикса, административному расстоянию и метрике,
+            а также сравнивайте построение путей в протоколах RIP (число хопов) и OSPF (стоимость каналов).
+          </p>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn btn--secondary btn--compact" id="btn-toggle-ref" onclick="toggleReference()" aria-expanded="false">
+            <span>Справочник AD и правил</span>
+          </button>
+          <button type="button" class="btn btn--danger-ghost btn--compact" id="btn-reset-progress" onclick="handleResetProgress(this)">
+            <span>Сбросить прогресс</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Strip -->
+      <section class="kpi-grid" aria-label="Статистика прохождения">
+        <div class="kpi-tile is-indicated">
+          <span class="mono-label">Уровень 1: Таблица</span>
+          <span class="key-value" id="kpi-l1-solved">0 / 6</span>
+          <span class="kpi-sub">Решено сценариев маршрутизации</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="mono-label">Уровень 2: Графы</span>
+          <span class="key-value" id="kpi-l2-solved">0 / 4</span>
+          <span class="kpi-sub">Решено топологий RIP и OSPF</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="mono-label">Точность</span>
+          <span class="key-value" id="kpi-accuracy">—</span>
+          <span class="kpi-sub" id="kpi-attempts-sub">Пока нет проверок</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="mono-label">Текущий режим</span>
+          <span class="key-value" id="kpi-mode-label" style="font-size: 1.375rem;">Таблица IP</span>
+          <span class="kpi-sub" id="kpi-mode-sub">Анализ LPM, AD и метрик</span>
+        </div>
+      </section>
+
+      <!-- Collapsible Inline Reference -->
+      <aside class="ref-panel" id="ref-panel" aria-label="Справочник правил маршрутизации">
+        <div class="ref-grid">
+          <div class="ref-card">
+            <h3>Иерархия выбора маршрута</h3>
+            <ol style="margin: 0; padding-left: 1.25rem; display: grid; gap: 0.35rem; font-size: 0.875rem;">
+              <li><strong>Совпадение сети и самый длинный префикс (LPM):</strong> из всех записей, покрывающих целевой IP, побеждает маршрут с максимальной маской (например, <code>/26</code> важнее <code>/24</code> и <code>/0</code>), независимо от AD и метрики.</li>
+              <li><strong>Административное расстояние (AD):</strong> при одинаковой длине префикса побеждает источник с <em>меньшим</em> AD (надёжность источника).</li>
+              <li><strong>Метрика:</strong> при совпадении и префикса, и AD (маршруты одного протокола) выбирается путь с <em>меньшей</em> метрикой.</li>
+            </ol>
+          </div>
+          <div class="ref-card">
+            <h3>Стандартные значения AD (меньше — лучше)</h3>
+            <table class="ad-mini-table">
+              <thead>
+                <tr>
+                  <th>Источник маршрута</th>
+                  <th>Код</th>
+                  <th style="text-align: right;">AD</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Прямое подключение (Connected)</td><td><code>C</code></td><td class="num">0</td></tr>
+                <tr><td>Статический маршрут (Static)</td><td><code>S</code></td><td class="num">1</td></tr>
+                <tr><td>EIGRP (внутренний)</td><td><code>D</code></td><td class="num">90</td></tr>
+                <tr><td>IGRP</td><td><code>I</code></td><td class="num">100</td></tr>
+                <tr><td>OSPF</td><td><code>O</code></td><td class="num">110</td></tr>
+                <tr><td>IS-IS</td><td><code>i</code></td><td class="num">115</td></tr>
+                <tr><td>RIP</td><td><code>R</code></td><td class="num">120</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="ref-card">
+            <h3>RIP против OSPF на графе</h3>
+            <ul style="margin: 0; padding-left: 1.25rem; display: grid; gap: 0.35rem; font-size: 0.875rem;">
+              <li><strong>RIP (Беллман–Форд):</strong> дистанционно-векторный. Считает только число переходов (хопов), максимум — 15. Скорость каналов игнорируется.</li>
+              <li><strong>OSPF (Дейкстра / SPF):</strong> состояние канала. Суммирует стоимость (Cost) каждого канала по пропускной способности и выбирает минимальную сумму.</li>
+            </ul>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Level Switcher Tabs -->
+      <nav class="mode-tabs" aria-label="Уровни симулятора">
+        <button type="button" class="tab-btn is-active" id="tab-level-1" onclick="switchLevel(1)">
+          <span>Уровень 1. Таблица маршрутизации</span>
+          <span class="tab-badge" id="badge-l1">1 / 6</span>
+        </button>
+        <button type="button" class="tab-btn" id="tab-level-2" onclick="switchLevel(2)">
+          <span>Уровень 2. Граф роутеров (RIP vs OSPF)</span>
+          <span class="tab-badge" id="badge-l2">1 / 4</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- LEVEL 1: ROUTING TABLE SIMULATOR -->
+    <main id="level-1-view" class="level-view is-active">
+      <div class="scenario-strip" id="l1-scenario-strip" aria-label="Выбор сценария уровня 1"></div>
+
+      <div class="l1-workspace">
+        <!-- Left Column: Task & Controls -->
+        <section class="layer" aria-label="Задача и выбор ответа">
+          <div class="section-head">
+            <h2 class="section-title" id="l1-task-title">Задача 1</h2>
+            <span class="mono-code" id="l1-task-tag">AD · ПРОТОКОЛЫ</span>
+          </div>
+
+          <div class="sandbox-toggle-row">
+            <span class="mono-label" id="l1-mode-badge">Режим: Учебная задача</span>
+            <button type="button" class="btn btn--ghost btn--compact" id="btn-toggle-sandbox" onclick="toggleL1Sandbox()">
+              <span>Проверить свой IP на этой таблице</span>
+            </button>
+          </div>
+
+          <!-- Sandbox IP Input (hidden unless sandbox mode active) -->
+          <div class="field-group" id="l1-sandbox-box" style="display: none;">
+            <label class="field-label" for="sandbox-ip-input">Введите любой целевой IPv4-адрес для проверки таблицы</label>
+            <div class="input-row">
+              <input type="text" id="sandbox-ip-input" class="carbon-input" value="10.1.1.45" oninput="onSandboxIpInput(this.value)">
+              <button type="button" class="btn btn--primary btn--compact" onclick="evaluateSandboxIp()">
+                <span>Вычислить маршрут</span>
+              </button>
+            </div>
+            <span class="field-error" id="sandbox-ip-error">Введите корректный IPv4-адрес (4 октета от 0 до 255, например 172.16.42.78).</span>
+          </div>
+
+          <!-- Packet Info -->
+          <div class="packet-card">
+            <div class="packet-ip-row">
+              <div>
+                <span class="mono-label">Целевой IP-адрес пакета</span>
+                <div class="packet-ip" id="l1-target-ip">10.1.1.45</div>
+              </div>
+              <button type="button" class="btn btn--secondary btn--compact" id="btn-toggle-binary" onclick="toggleBinaryIp()" aria-expanded="false">
+                <span>Двоичный вид</span>
+              </button>
+            </div>
+            <div class="binary-box" id="l1-binary-box"></div>
+            <p style="margin: 0; font-size: 0.875rem; color: var(--on-surface-variant);" id="l1-task-prompt"></p>
+          </div>
+
+          <!-- Student Answer Inputs (hidden in sandbox mode) -->
+          <div class="answer-block" id="l1-answer-block">
+            <div class="choice-group">
+              <span class="field-label">1. Выберите победившую строку в таблице справа (или здесь)</span>
+              <div class="choice-pills" id="l1-route-choices"></div>
+            </div>
+
+            <div class="choice-group">
+              <span class="field-label">2. Через какой выходной интерфейс уйдёт пакет?</span>
+              <div class="choice-pills" id="l1-iface-choices"></div>
+            </div>
+
+            <div class="choice-group">
+              <span class="field-label">3. Какое правило стало решающим?</span>
+              <div class="choice-pills" id="l1-reason-choices">
+                <button type="button" class="choice-btn" data-reason="lpm" onclick="selectL1Reason('lpm')">
+                  <span>Самый длинный префикс (LPM)</span>
+                </button>
+                <button type="button" class="choice-btn" data-reason="ad" onclick="selectL1Reason('ad')">
+                  <span>Наименьшее AD</span>
+                </button>
+                <button type="button" class="choice-btn" data-reason="metric" onclick="selectL1Reason('metric')">
+                  <span>Наименьшая метрика</span>
+                </button>
+                <button type="button" class="choice-btn" data-reason="default" onclick="selectL1Reason('default')">
+                  <span>Маршрут по умолчанию (0.0.0.0/0)</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="input-row">
+              <button type="button" class="btn btn--primary" id="btn-check-l1" onclick="checkL1Answer()">
+                <span>Проверить решение</span>
+                <span aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="btn btn--secondary" id="btn-next-l1" onclick="nextL1Scenario()">
+                <span>Следующий сценарий</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Feedback & Trace -->
+          <div class="feedback-banner" id="l1-feedback" aria-live="polite">
+            <strong id="l1-feedback-title"></strong>
+            <p style="margin: 0; font-size: 0.9375rem;" id="l1-feedback-summary"></p>
+            <div class="trace-steps" id="l1-trace-steps"></div>
+          </div>
+        </section>
+
+        <!-- Right Column: Routing Table -->
+        <section class="layer" aria-label="Таблица маршрутизации show ip route">
+          <div class="section-head">
+            <h2 class="section-title">Таблица маршрутизации R1</h2>
+            <span class="mono-code">show ip route</span>
+          </div>
+
+          <p style="margin: 0; font-size: 0.875rem; color: var(--on-surface-variant);">
+            Нажмите на строку таблицы, чтобы выбрать маршрут-победитель. Обратите внимание на длину маски, административное расстояние (AD) и метрику.
+          </p>
+
+          <div class="table-scroll">
+            <table class="route-table" id="l1-route-table">
+              <thead>
+                <tr>
+                  <th>Код</th>
+                  <th>Сеть назначения</th>
+                  <th class="num">AD</th>
+                  <th class="num">Метрика</th>
+                  <th>Next-Hop</th>
+                  <th>Интерфейс</th>
+                  <th id="l1-col-match">Статус</th>
+                </tr>
+              </thead>
+              <tbody id="l1-route-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="layer" style="padding: var(--space-sm) var(--space-md);">
+            <span class="mono-label">Расшифровка кодов таблицы маршрутизатора Cisco:</span>
+            <div style="display: flex; gap: var(--space-md); flex-wrap: wrap; font-size: 0.8125rem;">
+              <span><strong>C</strong> — Connected (AD 0)</span>
+              <span><strong>S</strong> — Static (AD 1)</span>
+              <span><strong>S*</strong> — Default Static</span>
+              <span><strong>D</strong> — EIGRP (AD 90)</span>
+              <span><strong>O</strong> — OSPF (AD 110)</span>
+              <span><strong>R</strong> — RIP (AD 120)</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- LEVEL 2: TOPOLOGY GRAPH (RIP VS OSPF) -->
+    <section id="level-2-view" class="level-view" aria-label="Граф роутеров RIP и OSPF">
+      <div class="scenario-strip" id="l2-scenario-strip" aria-label="Выбор топологии уровня 2"></div>
+
+      <div class="l2-workspace">
+        <!-- Left: Interactive Vector Graph -->
+        <div class="graph-stage">
+          <div class="graph-toolbar">
+            <div>
+              <h2 class="section-title" id="l2-title">Топология 1</h2>
+              <span class="mono-label" id="l2-subtitle">Найдите кратчайший путь от R1 до R4</span>
+            </div>
+            <div class="proto-switch" role="group" aria-label="Выбор редактируемого протокола">
+              <button type="button" class="proto-switch-btn is-active-rip" id="btn-edit-rip" onclick="setActiveGraphProto('rip')">
+                <span class="swatch swatch--rip" aria-hidden="true"></span>
+                <span>Путь RIP (хопы)</span>
+              </button>
+              <button type="button" class="proto-switch-btn" id="btn-edit-ospf" onclick="setActiveGraphProto('ospf')">
+                <span class="swatch swatch--ospf" aria-hidden="true"></span>
+                <span>Путь OSPF (стоимость)</span>
+              </button>
+            </div>
+          </div>
+
+          <p style="margin: 0; font-size: 0.875rem; color: var(--on-surface-variant);" id="l2-instruction">
+            Выберите режим протокола выше и последовательно кликайте по маршрутизаторам на графе (или по кнопкам переходов справа), чтобы проложить путь от источника к цели.
+          </p>
+
+          <div class="svg-wrap">
+            <svg id="topology-svg" class="topology-svg" viewBox="0 0 640 380" role="img" aria-label="Интерактивный граф маршрутизаторов"></svg>
+          </div>
+
+          <div class="svg-legend">
+            <span class="legend-item"><span class="swatch swatch--rip" aria-hidden="true"></span> Путь RIP (минимум хопов)</span>
+            <span class="legend-item"><span class="swatch swatch--ospf" aria-hidden="true"></span> Путь OSPF (минимальная стоимость Cost)</span>
+            <span class="legend-item"><span class="swatch swatch--down" aria-hidden="true"></span> Обрыв канала (Link Down)</span>
+          </div>
+        </div>
+
+        <!-- Right: Path Builders & Evaluation -->
+        <aside class="layer" aria-label="Построение и проверка маршрутов">
+          <div class="section-head">
+            <h2 class="sub-title">Маршруты ученика</h2>
+            <span class="mono-code" id="l2-endpoints-badge">R1 → R4</span>
+          </div>
+
+          <!-- RIP Path Card -->
+          <div class="path-card path-card--rip">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;">
+              <strong style="font-size: 0.9375rem;">1. Путь по RIP (Беллман–Форд)</strong>
+              <span class="mono-label" id="rip-metrics-readout">Хопов: 0</span>
+            </div>
+            <div class="path-chain" id="rip-path-chain">R1</div>
+            <div style="display: flex; gap: var(--space-xs); flex-wrap: wrap;">
+              <button type="button" class="btn btn--ghost btn--compact" onclick="popGraphStep('rip')">Убрать шаг</button>
+              <button type="button" class="btn btn--ghost btn--compact" onclick="clearGraphPath('rip')">Сбросить RIP</button>
+              <button type="button" class="btn btn--secondary btn--compact" onclick="setActiveGraphProto('rip')">Редактировать</button>
+            </div>
+          </div>
+
+          <!-- OSPF Path Card -->
+          <div class="path-card path-card--ospf">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;">
+              <strong style="font-size: 0.9375rem;">2. Путь по OSPF (Дейкстра / SPF)</strong>
+              <span class="mono-label" id="ospf-metrics-readout">Хопов: 0 · Cost: 0</span>
+            </div>
+            <div class="path-chain" id="ospf-path-chain">R1</div>
+            <div style="display: flex; gap: var(--space-xs); flex-wrap: wrap;">
+              <button type="button" class="btn btn--ghost btn--compact" onclick="popGraphStep('ospf')">Убрать шаг</button>
+              <button type="button" class="btn btn--ghost btn--compact" onclick="clearGraphPath('ospf')">Сбросить OSPF</button>
+              <button type="button" class="btn btn--secondary btn--compact" onclick="setActiveGraphProto('ospf')">Редактировать</button>
+            </div>
+          </div>
+
+          <!-- Accessible Neighbor Controls -->
+          <div class="path-card">
+            <span class="field-label" id="neighbor-prompt">Доступные переходы от текущего узла (редактируется RIP):</span>
+            <div class="neighbor-buttons" id="neighbor-buttons"></div>
+          </div>
+
+          <div class="input-row">
+            <button type="button" class="btn btn--primary" onclick="checkL2Answer()">
+              <span>Проверить пути</span>
+              <span aria-hidden="true">→</span>
+            </button>
+            <button type="button" class="btn btn--secondary" onclick="nextL2Scenario()">
+              <span>Следующая топология</span>
+            </button>
+          </div>
+
+          <!-- L2 Feedback -->
+          <div class="feedback-banner" id="l2-feedback" aria-live="polite">
+            <strong id="l2-feedback-title"></strong>
+            <p style="margin: 0; font-size: 0.9375rem;" id="l2-feedback-summary"></p>
+            <div class="trace-steps" id="l2-trace-steps"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <span>Источники: учебные материалы курса «Компьютерные сети» (Лабораторная работа №3, Лекция 8–11 «Маршрутизация и протоколы динамической маршрутизации»; Практическая адресация CIDR/VLSM).</span>
+      <span>Прогресс сохраняется автоматически в рабочей сессии.</span>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    /* =========================================================================
+       DATA DEFINITIONS (Grounded in networking materials)
+       ========================================================================= */
+    const L1_SCENARIOS = [
+      {
+        id: `l1_ad_battle`,
+        shortTag: `AD · Протоколы`,
+        title: `Сравнение административных расстояний`,
+        targetIp: `10.1.1.45`,
+        prompt: `Один и тот же префикс /24 получен от трёх разных протоколов динамической маршрутизации. Определите победителя и выходной интерфейс.`,
+        reason: `ad`,
+        routes: [
+          { id: `r1`, code: `R`, proto: `RIP`, network: `10.1.1.0`, prefix: 24, ad: 120, metric: 2, nextHop: `192.168.12.2`, iface: `G0/0` },
+          { id: `r2`, code: `O`, proto: `OSPF`, network: `10.1.1.0`, prefix: 24, ad: 110, metric: 20, nextHop: `192.168.13.2`, iface: `G0/1` },
+          { id: `r3`, code: `D`, proto: `EIGRP`, network: `10.1.1.0`, prefix: 24, ad: 90, metric: 2170112, nextHop: `192.168.14.2`, iface: `S0/0/0` },
+          { id: `r4`, code: `S`, proto: `Static`, network: `192.168.50.0`, prefix: 24, ad: 1, metric: 0, nextHop: `192.168.12.2`, iface: `G0/0` },
+          { id: `r5`, code: `S*`, proto: `Default`, network: `0.0.0.0`, prefix: 0, ad: 1, metric: 0, nextHop: `203.0.113.1`, iface: `G0/2` }
+        ],
+        explanation: `К адресу 10.1.1.45 подходят три записи с одинаковой маской /24 (RIP, OSPF, EIGRP) и маршрут по умолчанию /0. По правилу LPM остаются три записи /24. Метрики разных протоколов (2, 20 и 2170112) несравнимы, поэтому решение принимает административное расстояние: EIGRP имеет AD = 90, что меньше OSPF (110) и RIP (120).`
+      },
+      {
+        id: `l1_lpm_rule`,
+        shortTag: `LPM · Префикс`,
+        title: `Самый длинный префикс против Static`,
+        targetIp: `172.16.42.78`,
+        prompt: `В таблице есть статический маршрут (AD 1) к крупной сети и динамические маршруты (OSPF, RIP) к более узким подсетям. Какой маршрут победит?`,
+        reason: `lpm`,
+        routes: [
+          { id: `r1`, code: `S`, proto: `Static`, network: `172.16.0.0`, prefix: 16, ad: 1, metric: 0, nextHop: `10.0.0.2`, iface: `G0/0` },
+          { id: `r2`, code: `O`, proto: `OSPF`, network: `172.16.42.0`, prefix: 24, ad: 110, metric: 15, nextHop: `10.0.1.2`, iface: `G0/1` },
+          { id: `r3`, code: `R`, proto: `RIP`, network: `172.16.42.64`, prefix: 26, ad: 120, metric: 3, nextHop: `10.0.2.2`, iface: `S0/0/0` },
+          { id: `r4`, code: `C`, proto: `Connected`, network: `10.0.0.0`, prefix: 30, ad: 0, metric: 0, nextHop: `— (прямое)`, iface: `G0/0` },
+          { id: `r5`, code: `S*`, proto: `Default`, network: `0.0.0.0`, prefix: 0, ad: 1, metric: 0, nextHop: `10.0.9.1`, iface: `G0/2` }
+        ],
+        explanation: `Подсеть 172.16.42.64/26 включает адреса .64–.127, поэтому 172.16.42.78 попадает в неё. Хотя у статического маршрута AD = 1, а у RIP AD = 120, длина префикса проверяется в первую очередь (Longest Prefix Match): /26 длиннее /24, /16 и /0.`
+      },
+      {
+        id: `l1_floating_static`,
+        shortTag: `AD 95 · Резерв`,
+        title: `Плавающий статический маршрут`,
+        targetIp: `10.20.30.15`,
+        prompt: `Администратор настроил резервный «плавающий» статический маршрут к сети главного офиса с повышенным AD = 95. Основной канал EIGRP исправен.`,
+        reason: `ad`,
+        routes: [
+          { id: `r1`, code: `D`, proto: `EIGRP`, network: `10.20.30.0`, prefix: 24, ad: 90, metric: 30720, nextHop: `172.16.1.2`, iface: `S0/0/0` },
+          { id: `r2`, code: `S`, proto: `Static`, network: `10.20.30.0`, prefix: 24, ad: 95, metric: 0, nextHop: `192.168.99.2`, iface: `G0/1` },
+          { id: `r3`, code: `O`, proto: `OSPF`, network: `10.20.0.0`, prefix: 16, ad: 110, metric: 10, nextHop: `172.16.2.2`, iface: `G0/0` },
+          { id: `r4`, code: `R`, proto: `RIP`, network: `10.20.30.0`, prefix: 24, ad: 120, metric: 1, nextHop: `192.168.5.2`, iface: `G0/2` },
+          { id: `r5`, code: `S*`, proto: `Default`, network: `0.0.0.0`, prefix: 0, ad: 1, metric: 0, nextHop: `203.0.113.1`, iface: `G0/2` }
+        ],
+        explanation: `По умолчанию статический маршрут имеет AD = 1, но здесь оно вручную задано равным 95 (плавающий статический маршрут). Среди префиксов /24 наименьшее AD у работающего маршрута EIGRP (90 < 95 < 120). Резервный маршрут S активируется только при потере маршрута EIGRP.`
+      },
+      {
+        id: `l1_ospf_metric`,
+        shortTag: `OSPF · Метрика`,
+        title: `Два пути OSPF и ловушка подсети`,
+        targetIp: `192.168.100.200`,
+        prompt: `Проверьте границы подсетей /25 и сравните конкурирующие записи для адреса 192.168.100.200.`,
+        reason: `metric`,
+        routes: [
+          { id: `r1`, code: `O`, proto: `OSPF`, network: `192.168.100.128`, prefix: 25, ad: 110, metric: 65, nextHop: `10.1.1.2`, iface: `S0/0/0` },
+          { id: `r2`, code: `O`, proto: `OSPF`, network: `192.168.100.128`, prefix: 25, ad: 110, metric: 12, nextHop: `10.1.2.2`, iface: `G0/0` },
+          { id: `r3`, code: `R`, proto: `RIP`, network: `192.168.100.0`, prefix: 24, ad: 120, metric: 1, nextHop: `10.1.3.2`, iface: `G0/1` },
+          { id: `r4`, code: `S`, proto: `Static`, network: `192.168.100.0`, prefix: 25, ad: 1, metric: 0, nextHop: `10.1.4.2`, iface: `G0/2` },
+          { id: `r5`, code: `S*`, proto: `Default`, network: `0.0.0.0`, prefix: 0, ad: 1, metric: 0, nextHop: `10.1.9.1`, iface: `G0/2` }
+        ],
+        explanation: `Запись Static 192.168.100.0/25 охватывает только диапазон .0–.127 и не подходит для .200. Наиболее длинный подходящий префикс — /25 в двух маршрутах OSPF (диапазон .128–.255). Поскольку у обоих префикс /25 и AD = 110, побеждает маршрут с меньшей метрикой (стоимостью): 12 < 65.`
+      },
+      {
+        id: `l1_default_route`,
+        shortTag: `0.0.0.0/0 · Шлюз`,
+        title: `Отсутствие точного маршрута`,
+        targetIp: `8.8.8.8`,
+        prompt: `Пакет направляется к внешнему публичному DNS-серверу 8.8.8.8. Проанализируйте все доступные записи маршрутизатора.`,
+        reason: `default`,
+        routes: [
+          { id: `r1`, code: `C`, proto: `Connected`, network: `192.168.10.0`, prefix: 24, ad: 0, metric: 0, nextHop: `— (прямое)`, iface: `G0/0` },
+          { id: `r2`, code: `O`, proto: `OSPF`, network: `10.10.0.0`, prefix: 16, ad: 110, metric: 20, nextHop: `192.168.10.2`, iface: `G0/0` },
+          { id: `r3`, code: `R`, proto: `RIP`, network: `172.16.0.0`, prefix: 12, ad: 120, metric: 4, nextHop: `10.0.0.2`, iface: `S0/0/0` },
+          { id: `r4`, code: `S`, proto: `Static`, network: `8.8.4.0`, prefix: 24, ad: 1, metric: 0, nextHop: `192.168.10.5`, iface: `G0/1` },
+          { id: `r5`, code: `S*`, proto: `Default`, network: `0.0.0.0`, prefix: 0, ad: 1, metric: 0, nextHop: `203.0.113.1`, iface: `G0/2` }
+        ],
+        explanation: `Запись 8.8.4.0/24 покрывает адреса 8.8.4.0–8.8.4.255, поэтому 8.8.8.8 ей не соответствует. Так как ни одна конкретная сеть не подошла, срабатывает локальный маршрут по умолчанию 0.0.0.0/0 через интерфейс G0/2.`
+      },
+      {
+        id: `l1_connected_vs_dyn`,
+        shortTag: `AD 0 · Connected`,
+        title: `Прямое подключение и маска /25`,
+        targetIp: `192.168.1.140`,
+        prompt: `Определите, какой маршрут выберет маршрутизатор для узла 192.168.1.140 при наличии прямо подключённой сети, Static и динамических протоколов.`,
+        reason: `ad`,
+        routes: [
+          { id: `r1`, code: `C`, proto: `Connected`, network: `192.168.1.128`, prefix: 25, ad: 0, metric: 0, nextHop: `— (прямое)`, iface: `G0/1` },
+          { id: `r2`, code: `S`, proto: `Static`, network: `192.168.1.0`, prefix: 24, ad: 1, metric: 0, nextHop: `10.0.0.2`, iface: `G0/0` },
+          { id: `r3`, code: `O`, proto: `OSPF`, network: `192.168.1.128`, prefix: 25, ad: 110, metric: 11, nextHop: `10.0.1.2`, iface: `S0/0/0` },
+          { id: `r4`, code: `R`, proto: `RIP`, network: `192.168.1.192`, prefix: 26, ad: 120, metric: 2, nextHop: `10.0.2.2`, iface: `G0/2` },
+          { id: `r5`, code: `S*`, proto: `Default`, network: `0.0.0.0`, prefix: 0, ad: 1, metric: 0, nextHop: `203.0.113.1`, iface: `G0/2` }
+        ],
+        explanation: `Подсеть 192.168.1.192/26 (.192–.255) не содержит адрес .140. Из оставшихся подходящих записей максимальную длину префикса /25 имеют маршруты C (Connected) и O (OSPF). Между ними побеждает прямое подключение C, так как его AD = 0 < 110.`
+      }
+    ];
+
+    const L2_SCENARIOS = [
+      {
+        id: `l2_graph_4`,
+        title: `Топология 1: 4 роутера (базовый контраст)`,
+        subtitle: `Найдите пути от R1 к R4 для RIP и OSPF`,
+        start: `R1`,
+        end: `R4`,
+        nodes: [
+          { id: `R1`, x: 90, y: 190, label: `R1`, role: `Источник` },
+          { id: `R2`, x: 320, y: 75, label: `R2`, role: `1 Гбит/с` },
+          { id: `R3`, x: 320, y: 305, label: `R3`, role: `100 Мбит/с` },
+          { id: `R4`, x: 550, y: 190, label: `R4`, role: `Цель` }
+        ],
+        edges: [
+          { from: `R1`, to: `R4`, cost: 100, bw: `10 Мбит/с`, down: false },
+          { from: `R1`, to: `R2`, cost: 1, bw: `1 Гбит/с`, down: false },
+          { from: `R2`, to: `R4`, cost: 1, bw: `1 Гбит/с`, down: false },
+          { from: `R1`, to: `R3`, cost: 10, bw: `100 Мбит/с`, down: false },
+          { from: `R3`, to: `R4`, cost: 10, bw: `100 Мбит/с`, down: false },
+          { from: `R2`, to: `R3`, cost: 10, bw: `100 Мбит/с`, down: false }
+        ],
+        explanation: `RIP использует алгоритм Беллмана–Форда и считает только количество переходов: прямой канал R1→R4 занимает 1 хоп, несмотря на низкую скорость 10 Мбит/с (Cost 100). OSPF строит дерево SPF по алгоритму Дейкстры и выбирает R1→R2→R4 с суммарной стоимостью Cost = 2 (1 + 1), даже если это 2 хопа.`
+      },
+      {
+        id: `l2_graph_5_bottleneck`,
+        title: `Топология 2: Обход узкого канала`,
+        subtitle: `Найдите пути от R1 к R5 для RIP и OSPF`,
+        start: `R1`,
+        end: `R5`,
+        nodes: [
+          { id: `R1`, x: 75, y: 190, label: `R1`, role: `Источник` },
+          { id: `R2`, x: 225, y: 75, label: `R2`, role: `Ядро` },
+          { id: `R3`, x: 320, y: 295, label: `R3`, role: `Узкий узел` },
+          { id: `R4`, x: 425, y: 75, label: `R4`, role: `Ядро` },
+          { id: `R5`, x: 565, y: 190, label: `R5`, role: `Цель` }
+        ],
+        edges: [
+          { from: `R1`, to: `R3`, cost: 50, bw: `20 Мбит/с`, down: false },
+          { from: `R3`, to: `R5`, cost: 50, bw: `20 Мбит/с`, down: false },
+          { from: `R1`, to: `R2`, cost: 10, bw: `100 Мбит/с`, down: false },
+          { from: `R2`, to: `R4`, cost: 10, bw: `100 Мбит/с`, down: false },
+          { from: `R4`, to: `R5`, cost: 10, bw: `100 Мбит/с`, down: false },
+          { from: `R2`, to: `R3`, cost: 20, bw: `50 Мбит/с`, down: false },
+          { from: `R3`, to: `R4`, cost: 25, bw: `40 Мбит/с`, down: false }
+        ],
+        explanation: `Через нижний узел R3 путь составляет всего 2 хопа (R1→R3→R5), поэтому его выбирает RIP. Однако суммарный Cost этого маршрута равен 100. OSPF находит верхнюю магистраль R1→R2→R4→R5 (3 хопа), чья суммарная стоимость Cost = 30 — более чем в 3 раза выгоднее.`
+      },
+      {
+        id: `l2_graph_5_backbone`,
+        title: `Топология 3: Гигабитное кольцо против резерва`,
+        subtitle: `Найдите пути от R1 к R5 для RIP и OSPF`,
+        start: `R1`,
+        end: `R5`,
+        nodes: [
+          { id: `R1`, x: 80, y: 265, label: `R1`, role: `Источник` },
+          { id: `R2`, x: 185, y: 95, label: `R2`, role: `1 Гбит/с` },
+          { id: `R3`, x: 345, y: 65, label: `R3`, role: `1 Гбит/с` },
+          { id: `R4`, x: 500, y: 125, label: `R4`, role: `1 Гбит/с` },
+          { id: `R5`, x: 555, y: 285, label: `R5`, role: `Цель` }
+        ],
+        edges: [
+          { from: `R1`, to: `R5`, cost: 120, bw: `Резерв`, down: false },
+          { from: `R1`, to: `R2`, cost: 4, bw: `1 Гбит/с`, down: false },
+          { from: `R2`, to: `R3`, cost: 4, bw: `1 Гбит/с`, down: false },
+          { from: `R3`, to: `R4`, cost: 4, bw: `1 Гбит/с`, down: false },
+          { from: `R4`, to: `R5`, cost: 4, bw: `1 Гбит/с`, down: false },
+          { from: `R2`, to: `R5`, cost: 45, bw: `25 Мбит/с`, down: false },
+          { from: `R1`, to: `R3`, cost: 35, bw: `30 Мбит/с`, down: false }
+        ],
+        explanation: `Здесь видна предельная разница подходов: RIP отправляет трафик по прямому резервному линку R1→R5 за 1 хоп (Cost 120). Алгоритм Дейкстры в OSPF прокладывает маршрут через все 4 гигабитных сегмента R1→R2→R3→R4→R5 (4 хопа, но Cost = 16).`
+      },
+      {
+        id: `l2_graph_5_outage`,
+        title: `Топология 4: Сбой канала (сходимость сети)`,
+        subtitle: `Канал R1—R3 оборван! Найдите резервные пути от R1 к R5`,
+        start: `R1`,
+        end: `R5`,
+        nodes: [
+          { id: `R1`, x: 80, y: 190, label: `R1`, role: `Источник` },
+          { id: `R2`, x: 245, y: 80, label: `R2`, role: `Транзит` },
+          { id: `R3`, x: 400, y: 295, label: `R3`, role: `Магистраль` },
+          { id: `R4`, x: 245, y: 295, label: `R4`, role: `Узел` },
+          { id: `R5`, x: 560, y: 190, label: `R5`, role: `Цель` }
+        ],
+        edges: [
+          { from: `R1`, to: `R3`, cost: 5, bw: `Сбой (DOWN)`, down: true },
+          { from: `R1`, to: `R2`, cost: 10, bw: `100 Мбит/с`, down: false },
+          { from: `R2`, to: `R5`, cost: 80, bw: `12 Мбит/с`, down: false },
+          { from: `R1`, to: `R4`, cost: 45, bw: `22 Мбит/с`, down: false },
+          { from: `R4`, to: `R3`, cost: 5, bw: `200 Мбит/с`, down: false },
+          { from: `R3`, to: `R5`, cost: 5, bw: `200 Мбит/с`, down: false },
+          { from: `R2`, to: `R4`, cost: 10, bw: `100 Мбит/с`, down: false }
+        ],
+        explanation: `После обрыва канала R1—R3 маршрутизаторы перестраивают таблицы: RIP находит единственный путь длиной 2 хопа через R1→R2→R5 (Cost = 90). OSPF обходит медленный участок R2—R5 и строит 4-хоповый маршрут R1→R2→R4→R3→R5 с минимальной суммарной стоимостью Cost = 30.`
+      }
+    ];
+
+    /* =========================================================================
+       IP & GRAPH ALGORITHMS
+       ========================================================================= */
+    function isValidIpv4(ipStr) {
+      const trimmed = String(ipStr || ``).trim();
+      const parts = trimmed.split(`.`);
+      if (parts.length !== 4) return false;
+      for (let i = 0; i < parts.length; i++) {
+        if (!/^\d+$/.test(parts[i])) return false;
+        const num = Number(parts[i]);
+        if (num < 0 || num > 255) return false;
+        if (parts[i].length > 1 && parts[i][0] === `0`) return false;
+      }
+      return true;
+    }
+
+    function ipToUint32(ipStr) {
+      const parts = ipStr.trim().split(`.`).map(Number);
+      return (((parts[0] << 24) >>> 0) + (parts[1] << 16) + (parts[2] << 8) + parts[3]) >>> 0;
+    }
+
+    function ipToBinaryGrouped(ipStr) {
+      if (!isValidIpv4(ipStr)) return ``;
+      return ipStr.trim().split(`.`).map(function (octet) {
+        return Number(octet).toString(2).padStart(8, `0`);
+      }).join(`.`);
+    }
+
+    function cidrMatches(ipStr, netStr, prefix) {
+      if (!isValidIpv4(ipStr) || !isValidIpv4(netStr)) return false;
+      if (prefix === 0) return true;
+      const mask = (0xFFFFFFFF << (32 - prefix)) >>> 0;
+      const ipInt = ipToUint32(ipStr);
+      const netInt = ipToUint32(netStr);
+      return (ipInt & mask) === (netInt & mask);
+    }
+
+    function resolveRoutingDecision(targetIp, routes) {
+      const matching = [];
+      for (let i = 0; i < routes.length; i++) {
+        const r = routes[i];
+        if (cidrMatches(targetIp, r.network, r.prefix)) {
+          matching.push(r);
+        }
+      }
+      if (matching.length === 0) {
+        return { winner: null, matching: [], lpmCandidates: [], adCandidates: [], factor: `none` };
+      }
+
+      let maxPrefix = -1;
+      for (let i = 0; i < matching.length; i++) {
+        if (matching[i].prefix > maxPrefix) maxPrefix = matching[i].prefix;
+      }
+      const lpmCandidates = matching.filter(function (r) { return r.prefix === maxPrefix; });
+
+      let minAd = Infinity;
+      for (let i = 0; i < lpmCandidates.length; i++) {
+        if (lpmCandidates[i].ad < minAd) minAd = lpmCandidates[i].ad;
+      }
+      const adCandidates = lpmCandidates.filter(function (r) { return r.ad === minAd; });
+
+      let minMetric = Infinity;
+      let winner = adCandidates[0];
+      for (let i = 0; i < adCandidates.length; i++) {
+        if (adCandidates[i].metric < minMetric) {
+          minMetric = adCandidates[i].metric;
+          winner = adCandidates[i];
+        }
+      }
+
+      let factor = `default`;
+      if (winner.prefix > 0) {
+        if (matching.length > lpmCandidates.length && lpmCandidates.length === 1) {
+          factor = `lpm`;
+        } else if (lpmCandidates.length > adCandidates.length && adCandidates.length === 1) {
+          factor = `ad`;
+        } else if (adCandidates.length > 1) {
+          factor = `metric`;
+        } else {
+          factor = `lpm`;
+        }
+      }
+
+      return {
+        winner: winner,
+        matching: matching,
+        lpmCandidates: lpmCandidates,
+        adCandidates: adCandidates,
+        factor: factor
+      };
+    }
+
+    function computeShortestPath(scenario, mode) {
+      // mode: 'rip' (min hops) or 'ospf' (min cost)
+      const nodes = scenario.nodes;
+      const dist = {};
+      const hops = {};
+      const prev = {};
+      const unvisited = {};
+
+      for (let i = 0; i < nodes.length; i++) {
+        const id = nodes[i].id;
+        dist[id] = Infinity;
+        hops[id] = Infinity;
+        prev[id] = null;
+        unvisited[id] = true;
+      }
+      dist[scenario.start] = 0;
+      hops[scenario.start] = 0;
+
+      while (true) {
+        let u = null;
+        let bestD = Infinity;
+        for (let i = 0; i < nodes.length; i++) {
+          const id = nodes[i].id;
+          if (unvisited[id] && dist[id] < bestD) {
+            bestD = dist[id];
+            u = id;
+          }
+        }
+        if (u === null || u === scenario.end) break;
+        delete unvisited[u];
+
+        for (let eIdx = 0; eIdx < scenario.edges.length; eIdx++) {
+          const edge = scenario.edges[eIdx];
+          if (edge.down) continue;
+          let v = null;
+          if (edge.from === u) v = edge.to;
+          else if (edge.to === u) v = edge.from;
+          if (!v || !unvisited[v]) continue;
+
+          const weight = mode === `rip` ? 1 : edge.cost;
+          const alt = dist[u] + weight;
+          if (alt < dist[v]) {
+            dist[v] = alt;
+            hops[v] = hops[u] + 1;
+            prev[v] = u;
+          }
+        }
+      }
+
+      const path = [];
+      let cur = scenario.end;
+      while (cur !== null) {
+        path.unshift(cur);
+        cur = prev[cur];
+      }
+      return {
+        path: path,
+        totalHops: hops[scenario.end],
+        totalCost: computePathCost(scenario, path).cost
+      };
+    }
+
+    function computePathCost(scenario, path) {
+      if (!path || path.length < 2) return { hops: 0, cost: 0, valid: false };
+      let totalCost = 0;
+      for (let i = 0; i < path.length - 1; i++) {
+        const a = path[i];
+        const b = path[i + 1];
+        const edge = findActiveEdge(scenario, a, b);
+        if (!edge) return { hops: path.length - 1, cost: Infinity, valid: false };
+        totalCost += edge.cost;
+      }
+      return { hops: path.length - 1, cost: totalCost, valid: true };
+    }
+
+    function findActiveEdge(scenario, a, b) {
+      for (let i = 0; i < scenario.edges.length; i++) {
+        const e = scenario.edges[i];
+        if (e.down) continue;
+        if ((e.from === a && e.to === b) || (e.from === b && e.to === a)) {
+          return e;
+        }
+      }
+      return null;
+    }
+
+    function getNeighbors(scenario, nodeId) {
+      const list = [];
+      for (let i = 0; i < scenario.edges.length; i++) {
+        const e = scenario.edges[i];
+        if (e.down) continue;
+        if (e.from === nodeId) list.push({ id: e.to, cost: e.cost, bw: e.bw });
+        else if (e.to === nodeId) list.push({ id: e.from, cost: e.cost, bw: e.bw });
+      }
+      return list;
+    }
+
+    /* =========================================================================
+       APPLICATION STATE
+       ========================================================================= */
+    const appState = {
+      activeLevel: 1,
+      l1Index: 0,
+      l2Index: 0,
+      l1SandboxMode: false,
+      l1ShowBinary: false,
+      l1SelectedRouteId: null,
+      l1SelectedIface: null,
+      l1SelectedReason: null,
+      l1Results: {}, // scenarioId -> { correct: bool, routeId, iface, reason }
+      l2ActiveProto: `rip`,
+      l2RipPath: [`R1`],
+      l2OspfPath: [`R1`],
+      l2Results: {}, // scenarioId -> { correct: bool, ripPath, ospfPath }
+      attempts: 0,
+      correctAttempts: 0
+    };
+
+    let persistTimer = null;
+
+    function schedulePersist() {
+      if (persistTimer) clearTimeout(persistTimer);
+      persistTimer = setTimeout(function () {
+        saveStateToShim();
+      }, 150);
+    }
+
+    async function saveStateToShim() {
+      if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== `function`) return;
+      try {
+        await window.notebookAppApi.setAppState({
+          activeLevel: appState.activeLevel,
+          l1Index: appState.l1Index,
+          l2Index: appState.l2Index,
+          l1Results: appState.l1Results,
+          l2Results: appState.l2Results,
+          attempts: appState.attempts,
+          correctAttempts: appState.correctAttempts
+        });
+      } catch (e) {
+        // Ignore persistence errors in non-host environments
+      }
+    }
+
+    async function loadStateFromShim() {
+      if (!window.notebookAppApi || typeof window.notebookAppApi.getAppState !== `function`) return;
+      try {
+        const saved = await window.notebookAppApi.getAppState();
+        if (saved && typeof saved === `object`) {
+          if (saved.activeLevel === 1 || saved.activeLevel === 2) appState.activeLevel = saved.activeLevel;
+          if (typeof saved.l1Index === `number` && saved.l1Index >= 0 && saved.l1Index < L1_SCENARIOS.length) {
+            appState.l1Index = saved.l1Index;
+          }
+          if (typeof saved.l2Index === `number` && saved.l2Index >= 0 && saved.l2Index < L2_SCENARIOS.length) {
+            appState.l2Index = saved.l2Index;
+          }
+          if (saved.l1Results && typeof saved.l1Results === `object`) appState.l1Results = saved.l1Results;
+          if (saved.l2Results && typeof saved.l2Results === `object`) appState.l2Results = saved.l2Results;
+          if (typeof saved.attempts === `number`) appState.attempts = saved.attempts;
+          if (typeof saved.correctAttempts === `number`) appState.correctAttempts = saved.correctAttempts;
+        }
+      } catch (e) {
+        // Continue with defaults
+      }
+    }
+
+    /* =========================================================================
+       UI RENDERING — HEADER, KPIs, LEVEL SWITCHING
+       ========================================================================= */
+    function renderKpis() {
+      let l1Solved = 0;
+      for (let i = 0; i < L1_SCENARIOS.length; i++) {
+        const res = appState.l1Results[L1_SCENARIOS[i].id];
+        if (res && res.correct) l1Solved++;
+      }
+      let l2Solved = 0;
+      for (let i = 0; i < L2_SCENARIOS.length; i++) {
+        const res = appState.l2Results[L2_SCENARIOS[i].id];
+        if (res && res.correct) l2Solved++;
+      }
+
+      const elL1 = document.getElementById(`kpi-l1-solved`);
+      const elL2 = document.getElementById(`kpi-l2-solved`);
+      const elAcc = document.getElementById(`kpi-accuracy`);
+      const elAccSub = document.getElementById(`kpi-attempts-sub`);
+      const elMode = document.getElementById(`kpi-mode-label`);
+      const elModeSub = document.getElementById(`kpi-mode-sub`);
+      const b1 = document.getElementById(`badge-l1`);
+      const b2 = document.getElementById(`badge-l2`);
+
+      if (elL1) elL1.textContent = `${l1Solved} / ${L1_SCENARIOS.length}`;
+      if (elL2) elL2.textContent = `${l2Solved} / ${L2_SCENARIOS.length}`;
+      if (elAcc) {
+        elAcc.textContent = appState.attempts > 0
+          ? `${Math.round((appState.correctAttempts / appState.attempts) * 100)}%`
+          : `—`;
+      }
+      if (elAccSub) {
+        elAccSub.textContent = appState.attempts > 0
+          ? `${appState.correctAttempts} верных из ${appState.attempts} попыток`
+          : `Пока нет проверок`;
+      }
+      if (elMode && elModeSub) {
+        if (appState.activeLevel === 1) {
+          elMode.textContent = appState.l1SandboxMode ? `Свой IP` : `Таблица IP`;
+          elModeSub.textContent = appState.l1SandboxMode ? `Свободная проверка подсетей` : `Анализ LPM, AD и метрик`;
+        } else {
+          elMode.textContent = `Граф RIP/OSPF`;
+          elModeSub.textContent = `Кратчайший путь по хопам и Cost`;
+        }
+      }
+      if (b1) b1.textContent = `${appState.l1Index + 1} / ${L1_SCENARIOS.length}`;
+      if (b2) b2.textContent = `${appState.l2Index + 1} / ${L2_SCENARIOS.length}`;
+    }
+
+    function switchLevel(lvl) {
+      appState.activeLevel = lvl;
+      const tab1 = document.getElementById(`tab-level-1`);
+      const tab2 = document.getElementById(`tab-level-2`);
+      const view1 = document.getElementById(`level-1-view`);
+      const view2 = document.getElementById(`level-2-view`);
+
+      if (tab1) tab1.classList.toggle(`is-active`, lvl === 1);
+      if (tab2) tab2.classList.toggle(`is-active`, lvl === 2);
+      if (view1) view1.classList.toggle(`is-active`, lvl === 1);
+      if (view2) view2.classList.toggle(`is-active`, lvl === 2);
+
+      renderKpis();
+      if (lvl === 1) renderLevel1();
+      else renderLevel2();
+      schedulePersist();
+    }
+
+    function toggleReference() {
+      const panel = document.getElementById(`ref-panel`);
+      const btn = document.getElementById(`btn-toggle-ref`);
+      if (!panel || !btn) return;
+      const open = panel.classList.toggle(`is-open`);
+      btn.setAttribute(`aria-expanded`, open ? `true` : `false`);
+      btn.querySelector(`span`).textContent = open ? `Скрыть справочник` : `Справочник AD и правил`;
+    }
+
+    function handleResetProgress(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        const span = btn.querySelector(`span`);
+        if (span) span.textContent = `Нажмите ещё раз для сброса`;
+        setTimeout(function () {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            if (span) span.textContent = `Сбросить прогресс`;
+          }
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      const span = btn.querySelector(`span`);
+      if (span) span.textContent = `Сбросить прогресс`;
+
+      appState.l1Results = {};
+      appState.l2Results = {};
+      appState.attempts = 0;
+      appState.correctAttempts = 0;
+      appState.l1Index = 0;
+      appState.l2Index = 0;
+      appState.l1SelectedRouteId = null;
+      appState.l1SelectedIface = null;
+      appState.l1SelectedReason = null;
+      resetL2CurrentPaths();
+      renderKpis();
+      renderLevel1();
+      renderLevel2();
+      saveStateToShim();
+    }
+
+    /* =========================================================================
+       LEVEL 1 RENDERING & INTERACTIONS
+       ========================================================================= */
+    function renderL1ScenarioStrip() {
+      const strip = document.getElementById(`l1-scenario-strip`);
+      if (!strip) return;
+      let html = ``;
+      for (let i = 0; i < L1_SCENARIOS.length; i++) {
+        const sc = L1_SCENARIOS[i];
+        const active = i === appState.l1Index ? `is-active` : ``;
+        const res = appState.l1Results[sc.id];
+        let statusHtml = ``;
+        if (res && res.correct) statusHtml = `<span class="status-dot status-dot--ok">✓</span>`;
+        else if (res && res.correct === false) statusHtml = `<span class="status-dot status-dot--err">!</span>`;
+
+        html += `
+          <button type="button" class="scenario-btn ${active}" onclick="selectL1Scenario(${i})">
+            <span class="scenario-btn__meta">
+              <span>${sc.shortTag}</span>
+              ${statusHtml}
+            </span>
+            <span class="scenario-btn__title">${i + 1}. ${sc.title}</span>
+          </button>
+        `;
+      }
+      strip.innerHTML = html;
+    }
+
+    function getProtoTagClass(code) {
+      if (code === `R`) return `proto-tag proto-tag--rip`;
+      if (code === `O`) return `proto-tag proto-tag--ospf`;
+      if (code === `C`) return `proto-tag proto-tag--conn`;
+      if (code === `D`) return `proto-tag proto-tag--eigrp`;
+      return `proto-tag proto-tag--static`;
+    }
+
+    function renderLevel1() {
+      renderL1ScenarioStrip();
+      const sc = L1_SCENARIOS[appState.l1Index];
+      if (!sc) return;
+
+      const titleEl = document.getElementById(`l1-task-title`);
+      const tagEl = document.getElementById(`l1-task-tag`);
+      const modeBadge = document.getElementById(`l1-mode-badge`);
+      const toggleSandboxBtn = document.getElementById(`btn-toggle-sandbox`);
+      const sandboxBox = document.getElementById(`l1-sandbox-box`);
+      const answerBlock = document.getElementById(`l1-answer-block`);
+      const ipEl = document.getElementById(`l1-target-ip`);
+      const promptEl = document.getElementById(`l1-task-prompt`);
+      const binaryEl = document.getElementById(`l1-binary-box`);
+
+      if (titleEl) titleEl.textContent = `${appState.l1Index + 1}. ${sc.title}`;
+      if (tagEl) tagEl.textContent = sc.shortTag;
+
+      const activeIp = appState.l1SandboxMode
+        ? (document.getElementById(`sandbox-ip-input`) ? document.getElementById(`sandbox-ip-input`).value.trim() : sc.targetIp)
+        : sc.targetIp;
+
+      if (modeBadge) modeBadge.textContent = appState.l1SandboxMode ? `Режим: Свободная проверка IP` : `Режим: Учебная задача`;
+      if (toggleSandboxBtn) {
+        const sp = toggleSandboxBtn.querySelector(`span`);
+        if (sp) sp.textContent = appState.l1SandboxMode ? `Вернуться к задаче` : `Проверить свой IP на этой таблице`;
+      }
+      if (sandboxBox) sandboxBox.style.display = appState.l1SandboxMode ? `grid` : `none`;
+      if (answerBlock) answerBlock.style.display = appState.l1SandboxMode ? `none` : `grid`;
+
+      const validIp = isValidIpv4(activeIp) ? activeIp : sc.targetIp;
+      if (ipEl) ipEl.textContent = validIp;
+      if (promptEl) {
+        promptEl.textContent = appState.l1SandboxMode
+          ? `Введите любой IPv4-адрес, чтобы увидеть, какие строки таблицы подходят и по какому правилу выбирается выходной интерфейс.`
+          : sc.prompt;
+      }
+      if (binaryEl) {
+        binaryEl.textContent = `Двоичное представление IP: ${ipToBinaryGrouped(validIp)}`;
+        binaryEl.classList.toggle(`is-open`, appState.l1ShowBinary);
+      }
+
+      // Render route choices & iface choices
+      renderL1ChoiceButtons(sc);
+
+      // Determine feedback state
+      const savedRes = appState.l1Results[sc.id];
+      const feedbackEl = document.getElementById(`l1-feedback`);
+      let evalResult = null;
+      if (appState.l1SandboxMode && isValidIpv4(activeIp)) {
+        evalResult = resolveRoutingDecision(activeIp, sc.routes);
+        renderL1SandboxFeedback(activeIp, evalResult);
+      } else if (!appState.l1SandboxMode && savedRes && savedRes.checked) {
+        evalResult = resolveRoutingDecision(sc.targetIp, sc.routes);
+        renderL1TaskFeedback(sc, savedRes, evalResult);
+      } else if (feedbackEl) {
+        feedbackEl.className = `feedback-banner`;
+      }
+
+      renderL1Table(sc, evalResult, savedRes);
+      renderKpis();
+    }
+
+    function renderL1ChoiceButtons(sc) {
+      const routeBox = document.getElementById(`l1-route-choices`);
+      const ifaceBox = document.getElementById(`l1-iface-choices`);
+      const savedRes = appState.l1Results[sc.id];
+      const truth = resolveRoutingDecision(sc.targetIp, sc.routes);
+
+      if (routeBox) {
+        let html = ``;
+        for (let i = 0; i < sc.routes.length; i++) {
+          const r = sc.routes[i];
+          let cls = `choice-btn`;
+          if (appState.l1SelectedRouteId === r.id) cls += ` is-selected`;
+          if (savedRes && savedRes.checked) {
+            if (truth.winner && r.id === truth.winner.id) cls += ` is-correct-choice`;
+            else if (appState.l1SelectedRouteId === r.id) cls += ` is-wrong-choice`;
+          }
+          html += `
+            <button type="button" class="${cls}" onclick="selectL1Route('${r.id}')">
+              <span><strong>${r.code}</strong> ${r.network}/${r.prefix}</span>
+              <span class="mono-label">AD ${r.ad}</span>
+            </button>
+          `;
+        }
+        routeBox.innerHTML = html;
+      }
+
+      if (ifaceBox) {
+        const uniqueIfaces = [];
+        for (let i = 0; i < sc.routes.length; i++) {
+          if (uniqueIfaces.indexOf(sc.routes[i].iface) === -1) {
+            uniqueIfaces.push(sc.routes[i].iface);
+          }
+        }
+        let html = ``;
+        for (let i = 0; i < uniqueIfaces.length; i++) {
+          const iface = uniqueIfaces[i];
+          let cls = `choice-btn`;
+          if (appState.l1SelectedIface === iface) cls += ` is-selected`;
+          if (savedRes && savedRes.checked) {
+            if (truth.winner && iface === truth.winner.iface) cls += ` is-correct-choice`;
+            else if (appState.l1SelectedIface === iface) cls += ` is-wrong-choice`;
+          }
+          html += `
+            <button type="button" class="${cls}" onclick="selectL1Iface('${iface}')">
+              <span style="font-family: var(--font-label); font-weight: 600;">${iface}</span>
+            </button>
+          `;
+        }
+        ifaceBox.innerHTML = html;
+      }
+
+      const reasonBtns = document.querySelectorAll(`#l1-reason-choices .choice-btn`);
+      for (let i = 0; i < reasonBtns.length; i++) {
+        const btn = reasonBtns[i];
+        const val = btn.getAttribute(`data-reason`);
+        btn.classList.toggle(`is-selected`, appState.l1SelectedReason === val);
+        btn.classList.remove(`is-correct-choice`, `is-wrong-choice`);
+        if (savedRes && savedRes.checked) {
+          if (val === sc.reason) btn.classList.add(`is-correct-choice`);
+          else if (appState.l1SelectedReason === val) btn.classList.add(`is-wrong-choice`);
+        }
+      }
+    }
+
+    function renderL1Table(sc, evalResult, savedRes) {
+      const tbody = document.getElementById(`l1-route-tbody`);
+      if (!tbody) return;
+      const showMatch = Boolean(evalResult);
+      let html = ``;
+      for (let i = 0; i < sc.routes.length; i++) {
+        const r = sc.routes[i];
+        let rowCls = ``;
+        if (!appState.l1SandboxMode) {
+          if (savedRes && savedRes.checked && evalResult && evalResult.winner) {
+            if (r.id === evalResult.winner.id) rowCls = `is-winner`;
+            else if (appState.l1SelectedRouteId === r.id) rowCls = `is-loser-picked`;
+          } else if (appState.l1SelectedRouteId === r.id) {
+            rowCls = `is-selected`;
+          }
+        } else if (evalResult && evalResult.winner && r.id === evalResult.winner.id) {
+          rowCls = `is-winner`;
+        }
+
+        let matchText = `<span class="mono-label">Не проверено</span>`;
+        if (showMatch) {
+          const isMatch = evalResult.matching.some(function (m) { return m.id === r.id; });
+          if (evalResult.winner && r.id === evalResult.winner.id) {
+            matchText = `<span class="status-dot status-dot--ok">✓ Победитель (/${r.prefix})</span>`;
+          } else if (isMatch) {
+            matchText = `<span class="mono-label">Совпадает (/${r.prefix})</span>`;
+          } else {
+            matchText = `<span class="mono-label">Не подходит</span>`;
+          }
+        }
+
+        html += `
+          <tr class="${rowCls}" onclick="selectL1Route('${r.id}')" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectL1Route('${r.id}');}">
+            <td><span class="${getProtoTagClass(r.code)}">${r.code}</span></td>
+            <td class="mono">${r.network}/${r.prefix}</td>
+            <td class="num">${r.ad}</td>
+            <td class="num">${r.metric}</td>
+            <td class="mono">${r.nextHop}</td>
+            <td class="mono"><strong>${r.iface}</strong></td>
+            <td>${matchText}</td>
+          </tr>
+        `;
+      }
+      tbody.innerHTML = html;
+    }
+
+    function selectL1Scenario(index) {
+      appState.l1Index = index;
+      const sc = L1_SCENARIOS[index];
+      const saved = appState.l1Results[sc.id];
+      if (saved) {
+        appState.l1SelectedRouteId = saved.routeId || null;
+        appState.l1SelectedIface = saved.iface || null;
+        appState.l1SelectedReason = saved.reason || null;
+      } else {
+        appState.l1SelectedRouteId = null;
+        appState.l1SelectedIface = null;
+        appState.l1SelectedReason = null;
+      }
+      renderLevel1();
+      schedulePersist();
+    }
+
+    function selectL1Route(routeId) {
+      if (appState.l1SandboxMode) return;
+      appState.l1SelectedRouteId = routeId;
+      // Clear previous checked visual flag if editing before re-check
+      const sc = L1_SCENARIOS[appState.l1Index];
+      if (appState.l1Results[sc.id] && appState.l1Results[sc.id].checked) {
+        appState.l1Results[sc.id].checked = false;
+      }
+      renderLevel1();
+    }
+
+    function selectL1Iface(iface) {
+      if (appState.l1SandboxMode) return;
+      appState.l1SelectedIface = iface;
+      const sc = L1_SCENARIOS[appState.l1Index];
+      if (appState.l1Results[sc.id] && appState.l1Results[sc.id].checked) {
+        appState.l1Results[sc.id].checked = false;
+      }
+      renderLevel1();
+    }
+
+    function selectL1Reason(reason) {
+      if (appState.l1SandboxMode) return;
+      appState.l1SelectedReason = reason;
+      const sc = L1_SCENARIOS[appState.l1Index];
+      if (appState.l1Results[sc.id] && appState.l1Results[sc.id].checked) {
+        appState.l1Results[sc.id].checked = false;
+      }
+      renderLevel1();
+    }
+
+    function toggleBinaryIp() {
+      appState.l1ShowBinary = !appState.l1ShowBinary;
+      const btn = document.getElementById(`btn-toggle-binary`);
+      if (btn) btn.setAttribute(`aria-expanded`, appState.l1ShowBinary ? `true` : `false`);
+      renderLevel1();
+    }
+
+    function toggleL1Sandbox() {
+      appState.l1SandboxMode = !appState.l1SandboxMode;
+      const err = document.getElementById(`sandbox-ip-error`);
+      const inp = document.getElementById(`sandbox-ip-input`);
+      if (err) err.classList.remove(`is-visible`);
+      if (inp) {
+        inp.classList.remove(`is-invalid`);
+        if (appState.l1SandboxMode) {
+          inp.value = L1_SCENARIOS[appState.l1Index].targetIp;
+        }
+      }
+      renderLevel1();
+    }
+
+    function onSandboxIpInput(val) {
+      const err = document.getElementById(`sandbox-ip-error`);
+      const inp = document.getElementById(`sandbox-ip-input`);
+      if (isValidIpv4(val)) {
+        if (err) err.classList.remove(`is-visible`);
+        if (inp) inp.classList.remove(`is-invalid`);
+      }
+    }
+
+    function evaluateSandboxIp() {
+      const inp = document.getElementById(`sandbox-ip-input`);
+      const err = document.getElementById(`sandbox-ip-error`);
+      if (!inp) return;
+      const val = inp.value.trim();
+      if (!isValidIpv4(val)) {
+        inp.classList.add(`is-invalid`);
+        if (err) err.classList.add(`is-visible`);
+        return;
+      }
+      if (err) err.classList.remove(`is-visible`);
+      inp.classList.remove(`is-invalid`);
+      renderLevel1();
+    }
+
+    function buildL1TraceHtml(targetIp, evalResult) {
+      const matchLabels = evalResult.matching.map(function (r) {
+        return `${r.code} ${r.network}/${r.prefix}`;
+      }).join(`, `);
+      const lpmLabels = evalResult.lpmCandidates.map(function (r) {
+        return `${r.code} ${r.network}/${r.prefix} (AD ${r.ad})`;
+      }).join(`, `);
+      const w = evalResult.winner;
+
+      return `
+        <div class="trace-step">
+          <span class="trace-step__head">Шаг 1. Подходящие записи в таблице</span>
+          <span>IP ${targetIp} попадает в ${evalResult.matching.length} запис.: ${matchLabels || `нет совпадений`}.</span>
+        </div>
+        <div class="trace-step">
+          <span class="trace-step__head">Шаг 2. Самый длинный префикс (LPM)</span>
+          <span>Максимальная маска совпадения: /${w ? w.prefix : 0}. Кандидаты: ${lpmLabels || `—`}.</span>
+        </div>
+        <div class="trace-step">
+          <span class="trace-step__head">Шаг 3. Сравнение AD и метрики</span>
+          <span>${w ? `Победитель: ${w.code} ${w.network}/${w.prefix} (AD ${w.ad}, метрика ${w.metric}) → интерфейс ${w.iface}, Next-Hop ${w.nextHop}.` : `Маршрут не найден (пакет отбрасывается).`}</span>
+        </div>
+      `;
+    }
+
+    function renderL1SandboxFeedback(ip, evalResult) {
+      const box = document.getElementById(`l1-feedback`);
+      const title = document.getElementById(`l1-feedback-title`);
+      const summary = document.getElementById(`l1-feedback-summary`);
+      const steps = document.getElementById(`l1-trace-steps`);
+      if (!box || !title || !summary || !steps) return;
+
+      box.className = `feedback-banner is-visible is-info`;
+      if (evalResult.winner) {
+        title.textContent = `Результат для ${ip}: интерфейс ${evalResult.winner.iface}`;
+        summary.textContent = `Победила запись ${evalResult.winner.code} ${evalResult.winner.network}/${evalResult.winner.prefix} (AD ${evalResult.winner.ad}, метрика ${evalResult.winner.metric}).`;
+      } else {
+        title.textContent = `Маршрут для ${ip} не найден`;
+        summary.textContent = `Ни одна запись (включая маршрут по умолчанию) не соответствует этому адресу.`;
+      }
+      steps.innerHTML = buildL1TraceHtml(ip, evalResult);
+    }
+
+    function renderL1TaskFeedback(sc, savedRes, evalResult) {
+      const box = document.getElementById(`l1-feedback`);
+      const title = document.getElementById(`l1-feedback-title`);
+      const summary = document.getElementById(`l1-feedback-summary`);
+      const steps = document.getElementById(`l1-trace-steps`);
+      if (!box || !title || !summary || !steps) return;
+
+      if (savedRes.missingInput) {
+        box.className = `feedback-banner is-visible is-err`;
+        title.textContent = `Заполните все три шага ответа`;
+        summary.textContent = `Выберите строку маршрута, выходной интерфейс и главное правило принятия решения перед проверкой.`;
+        steps.innerHTML = ``;
+        return;
+      }
+
+      box.className = `feedback-banner is-visible ${savedRes.correct ? `is-ok` : `is-err`}`;
+      if (savedRes.correct) {
+        title.textContent = `Верно! Пакет уйдёт через ${evalResult.winner.iface}`;
+      } else {
+        title.textContent = `Есть неточность — правильный интерфейс ${evalResult.winner.iface}`;
+      }
+      summary.textContent = sc.explanation;
+      steps.innerHTML = buildL1TraceHtml(sc.targetIp, evalResult);
+    }
+
+    function checkL1Answer() {
+      const sc = L1_SCENARIOS[appState.l1Index];
+      if (!appState.l1SelectedRouteId || !appState.l1SelectedIface || !appState.l1SelectedReason) {
+        renderL1TaskFeedback(sc, { missingInput: true }, null);
+        return;
+      }
+
+      const evalResult = resolveRoutingDecision(sc.targetIp, sc.routes);
+      const isCorrect = Boolean(
+        evalResult.winner &&
+        appState.l1SelectedRouteId === evalResult.winner.id &&
+        appState.l1SelectedIface === evalResult.winner.iface &&
+        appState.l1SelectedReason === sc.reason
+      );
+
+      appState.attempts++;
+      if (isCorrect) appState.correctAttempts++;
+
+      appState.l1Results[sc.id] = {
+        checked: true,
+        correct: isCorrect,
+        routeId: appState.l1SelectedRouteId,
+        iface: appState.l1SelectedIface,
+        reason: appState.l1SelectedReason
+      };
+
+      renderLevel1();
+      schedulePersist();
+    }
+
+    function nextL1Scenario() {
+      const nextIdx = (appState.l1Index + 1) % L1_SCENARIOS.length;
+      selectL1Scenario(nextIdx);
+    }
+
+    /* =========================================================================
+       LEVEL 2 RENDERING & INTERACTIONS (GRAPH RIP VS OSPF)
+       ========================================================================= */
+    function resetL2CurrentPaths() {
+      const sc = L2_SCENARIOS[appState.l2Index];
+      appState.l2RipPath = [sc.start];
+      appState.l2OspfPath = [sc.start];
+    }
+
+    function renderL2ScenarioStrip() {
+      const strip = document.getElementById(`l2-scenario-strip`);
+      if (!strip) return;
+      let html = ``;
+      for (let i = 0; i < L2_SCENARIOS.length; i++) {
+        const sc = L2_SCENARIOS[i];
+        const active = i === appState.l2Index ? `is-active` : ``;
+        const res = appState.l2Results[sc.id];
+        let statusHtml = ``;
+        if (res && res.correct) statusHtml = `<span class="status-dot status-dot--ok">✓</span>`;
+        else if (res && res.correct === false) statusHtml = `<span class="status-dot status-dot--err">!</span>`;
+
+        html += `
+          <button type="button" class="scenario-btn ${active}" onclick="selectL2Scenario(${i})">
+            <span class="scenario-btn__meta">
+              <span>${sc.nodes.length} роутеров</span>
+              ${statusHtml}
+            </span>
+            <span class="scenario-btn__title">${sc.title}</span>
+          </button>
+        `;
+      }
+      strip.innerHTML = html;
+    }
+
+    function setActiveGraphProto(proto) {
+      appState.l2ActiveProto = proto;
+      const btnRip = document.getElementById(`btn-edit-rip`);
+      const btnOspf = document.getElementById(`btn-edit-ospf`);
+      if (btnRip) btnRip.classList.toggle(`is-active-rip`, proto === `rip`);
+      if (btnOspf) btnOspf.classList.toggle(`is-active-ospf`, proto === `ospf`);
+      renderLevel2();
+    }
+
+    function selectL2Scenario(index) {
+      appState.l2Index = index;
+      const sc = L2_SCENARIOS[index];
+      const saved = appState.l2Results[sc.id];
+      if (saved && Array.isArray(saved.ripPath) && Array.isArray(saved.ospfPath)) {
+        appState.l2RipPath = saved.ripPath.slice();
+        appState.l2OspfPath = saved.ospfPath.slice();
+      } else {
+        appState.l2RipPath = [sc.start];
+        appState.l2OspfPath = [sc.start];
+      }
+      renderLevel2();
+      schedulePersist();
+    }
+
+    function getActivePathRef() {
+      return appState.l2ActiveProto === `rip` ? appState.l2RipPath : appState.l2OspfPath;
+    }
+
+    function setActivePathRef(newArr) {
+      if (appState.l2ActiveProto === `rip`) appState.l2RipPath = newArr;
+      else appState.l2OspfPath = newArr;
+    }
+
+    function onGraphNodeClick(nodeId) {
+      const sc = L2_SCENARIOS[appState.l2Index];
+      const path = getActivePathRef().slice();
+      const last = path[path.length - 1];
+
+      if (nodeId === last && path.length > 1) {
+        path.pop();
+        setActivePathRef(path);
+        clearL2CheckedFlag();
+        renderLevel2();
+        return;
+      }
+
+      if (last === sc.end) return; // Already reached destination
+      if (path.indexOf(nodeId) !== -1) return; // Prevent loops
+
+      const edge = findActiveEdge(sc, last, nodeId);
+      if (!edge) return;
+
+      path.push(nodeId);
+      setActivePathRef(path);
+      clearL2CheckedFlag();
+      renderLevel2();
+    }
+
+    function clearL2CheckedFlag() {
+      const sc = L2_SCENARIOS[appState.l2Index];
+      if (appState.l2Results[sc.id] && appState.l2Results[sc.id].checked) {
+        appState.l2Results[sc.id].checked = false;
+      }
+    }
+
+    function popGraphStep(proto) {
+      const arr = proto === `rip` ? appState.l2RipPath : appState.l2OspfPath;
+      if (arr.length > 1) {
+        arr.pop();
+        clearL2CheckedFlag();
+        renderLevel2();
+      }
+    }
+
+    function clearGraphPath(proto) {
+      const sc = L2_SCENARIOS[appState.l2Index];
+      if (proto === `rip`) appState.l2RipPath = [sc.start];
+      else appState.l2OspfPath = [sc.start];
+      clearL2CheckedFlag();
+      renderLevel2();
+    }
+
+    function pathHasEdge(path, a, b) {
+      for (let i = 0; i < path.length - 1; i++) {
+        if ((path[i] === a && path[i + 1] === b) || (path[i] === b && path[i + 1] === a)) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function renderTopologySvg(sc) {
+      const svg = document.getElementById(`topology-svg`);
+      if (!svg) return;
+
+      const nodeMap = {};
+      for (let i = 0; i < sc.nodes.length; i++) {
+        nodeMap[sc.nodes[i].id] = sc.nodes[i];
+      }
+
+      const activePath = getActivePathRef();
+      const lastNode = activePath[activePath.length - 1];
+      const reachableNeighbors = {};
+      if (lastNode !== sc.end) {
+        const nbrs = getNeighbors(sc, lastNode);
+        for (let i = 0; i < nbrs.length; i++) {
+          if (activePath.indexOf(nbrs[i].id) === -1) {
+            reachableNeighbors[nbrs[i].id] = true;
+          }
+        }
+      }
+
+      let svgContent = ``;
+
+      // 1. Base edges & labels
+      for (let i = 0; i < sc.edges.length; i++) {
+        const e = sc.edges[i];
+        const n1 = nodeMap[e.from];
+        const n2 = nodeMap[e.to];
+        const mx = (n1.x + n2.x) / 2;
+        const my = (n1.y + n2.y) / 2;
+
+        const inRip = pathHasEdge(appState.l2RipPath, e.from, e.to);
+        const inOspf = pathHasEdge(appState.l2OspfPath, e.from, e.to);
+
+        // Perpendicular offset for dual lines when both paths share an edge
+        const dx = n2.x - n1.x;
+        const dy = n2.y - n1.y;
+        const len = Math.sqrt(dx * dx + dy * dy) || 1;
+        const ox = (-dy / len) * 5;
+        const oy = (dx / len) * 5;
+
+        if (e.down) {
+          svgContent += `<line x1="${n1.x}" y1="${n1.y}" x2="${n2.x}" y2="${n2.y}" stroke="var(--error)" stroke-width="2" stroke-dasharray="6 5" />`;
+        } else {
+          svgContent += `<line x1="${n1.x}" y1="${n1.y}" x2="${n2.x}" y2="${n2.y}" stroke="var(--outline)" stroke-width="2" />`;
+        }
+
+        if (inRip && !e.down) {
+          const shiftX = inOspf ? ox : 0;
+          const shiftY = inOspf ? oy : 0;
+          svgContent += `<line x1="${n1.x + shiftX}" y1="${n1.y + shiftY}" x2="${n2.x + shiftX}" y2="${n2.y + shiftY}" stroke="var(--data-2)" stroke-width="5" />`;
+        }
+        if (inOspf && !e.down) {
+          const shiftX = inRip ? -ox : 0;
+          const shiftY = inRip ? -oy : 0;
+          svgContent += `<line x1="${n1.x + shiftX}" y1="${n1.y + shiftY}" x2="${n2.x + shiftX}" y2="${n2.y + shiftY}" stroke="var(--data-1)" stroke-width="5" />`;
+        }
+
+        // Edge Cost badge
+        const badgeText = e.down ? `DOWN` : `Cost: ${e.cost}`;
+        const badgeW = e.down ? 56 : 72;
+        const badgeFill = e.down ? `var(--error-container)` : `var(--background)`;
+        const badgeStroke = e.down ? `var(--error)` : `var(--outline-variant)`;
+        const textFill = e.down ? `var(--error)` : `var(--on-surface)`;
+
+        svgContent += `
+          <g aria-hidden="true">
+            <rect x="${mx - badgeW / 2}" y="${my - 13}" width="${badgeW}" height="24" fill="${badgeFill}" stroke="${badgeStroke}" stroke-width="1" />
+            <text x="${mx}" y="${my + 3}" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="${textFill}">${badgeText}</text>
+          </g>
+        `;
+      }
+
+      // 2. Nodes (routers)
+      for (let i = 0; i < sc.nodes.length; i++) {
+        const n = sc.nodes[i];
+        const isStart = n.id === sc.start;
+        const isEnd = n.id === sc.end;
+        const isInActive = activePath.indexOf(n.id) !== -1;
+        const isReachable = Boolean(reachableNeighbors[n.id]);
+
+        let fill = `var(--background)`;
+        let stroke = `var(--on-surface)`;
+        let strokeW = 2;
+
+        if (isStart) {
+          fill = `var(--primary)`;
+          stroke = `var(--primary)`;
+        } else if (isEnd) {
+          fill = `var(--surface-container-high)`;
+          stroke = `var(--primary)`;
+          strokeW = 3;
+        } else if (isInActive) {
+          fill = appState.l2ActiveProto === `rip` ? `var(--purple-container)` : `var(--primary-container)`;
+          stroke = appState.l2ActiveProto === `rip` ? `var(--data-2)` : `var(--data-1)`;
+          strokeW = 3;
+        } else if (isReachable) {
+          stroke = `var(--primary)`;
+          strokeW = 2.5;
+        }
+
+        const labelColor = isStart ? `var(--on-primary)` : `var(--on-surface)`;
+
+        svgContent += `
+          <g class="graph-node" tabindex="0" role="button" aria-label="Маршрутизатор ${n.id} (${n.role})"
+             onclick="onGraphNodeClick('${n.id}')"
+             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();onGraphNodeClick('${n.id}');}">
+            ${isReachable ? `<circle cx="${n.x}" cy="${n.y}" r="31" fill="none" stroke="var(--primary)" stroke-width="1.5" stroke-dasharray="4 3" />` : ``}
+            <circle cx="${n.x}" cy="${n.y}" r="25" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}" />
+            <text x="${n.x}" y="${n.y + 5}" text-anchor="middle" font-family="var(--font-label)" font-size="14" font-weight="700" fill="${labelColor}">${n.label}</text>
+            <text x="${n.x}" y="${n.y + 42}" text-anchor="middle" font-family="var(--font-body)" font-size="11" font-weight="500" fill="var(--on-surface-variant)">${n.role}</text>
+          </g>
+        `;
+      }
+
+      svg.innerHTML = svgContent;
+    }
+
+    function renderLevel2() {
+      renderL2ScenarioStrip();
+      const sc = L2_SCENARIOS[appState.l2Index];
+      if (!sc) return;
+
+      const titleEl = document.getElementById(`l2-title`);
+      const subEl = document.getElementById(`l2-subtitle`);
+      const endEl = document.getElementById(`l2-endpoints-badge`);
+      if (titleEl) titleEl.textContent = sc.title;
+      if (subEl) subEl.textContent = sc.subtitle;
+      if (endEl) endEl.textContent = `${sc.start} → ${sc.end}`;
+
+      const ripMetrics = computePathCost(sc, appState.l2RipPath);
+      const ospfMetrics = computePathCost(sc, appState.l2OspfPath);
+
+      const ripReadout = document.getElementById(`rip-metrics-readout`);
+      const ospfReadout = document.getElementById(`ospf-metrics-readout`);
+      const ripChain = document.getElementById(`rip-path-chain`);
+      const ospfChain = document.getElementById(`ospf-path-chain`);
+
+      if (ripReadout) ripReadout.textContent = `Хопов: ${appState.l2RipPath.length - 1}`;
+      if (ospfReadout) ospfReadout.textContent = `Хопов: ${appState.l2OspfPath.length - 1} · Cost: ${ospfMetrics.cost}`;
+      if (ripChain) ripChain.textContent = appState.l2RipPath.join(` → `);
+      if (ospfChain) ospfChain.textContent = appState.l2OspfPath.join(` → `);
+
+      // Neighbor buttons for active proto
+      const activePath = getActivePathRef();
+      const currentNode = activePath[activePath.length - 1];
+      const nbrPrompt = document.getElementById(`neighbor-prompt`);
+      const nbrBox = document.getElementById(`neighbor-buttons`);
+      const protoLabel = appState.l2ActiveProto === `rip` ? `RIP` : `OSPF`;
+
+      if (nbrPrompt) {
+        nbrPrompt.textContent = currentNode === sc.end
+          ? `Маршрут ${protoLabel} дошёл до цели ${sc.end}. Вы можете переключить протокол или проверить пути.`
+          : `Доступные переходы от ${currentNode} (режим ${protoLabel}):`;
+      }
+
+      if (nbrBox) {
+        if (currentNode === sc.end) {
+          nbrBox.innerHTML = `<span class="mono-label">Конечный роутер ${sc.end} достигнут.</span>`;
+        } else {
+          const nbrs = getNeighbors(sc, currentNode);
+          let html = ``;
+          for (let i = 0; i < nbrs.length; i++) {
+            const nb = nbrs[i];
+            const visited = activePath.indexOf(nb.id) !== -1;
+            html += `
+              <button type="button" class="neighbor-btn" ${visited ? `disabled` : ``} onclick="onGraphNodeClick('${nb.id}')">
+                ${nb.id} (Cost ${nb.cost})
+              </button>
+            `;
+          }
+          nbrBox.innerHTML = html;
+        }
+      }
+
+      renderTopologySvg(sc);
+
+      const saved = appState.l2Results[sc.id];
+      const fb = document.getElementById(`l2-feedback`);
+      if (saved && saved.checked) {
+        renderL2Feedback(sc, saved);
+      } else if (fb) {
+        fb.className = `feedback-banner`;
+      }
+
+      renderKpis();
+    }
+
+    function renderL2Feedback(sc, saved) {
+      const fb = document.getElementById(`l2-feedback`);
+      const title = document.getElementById(`l2-feedback-title`);
+      const summary = document.getElementById(`l2-feedback-summary`);
+      const steps = document.getElementById(`l2-trace-steps`);
+      if (!fb || !title || !summary || !steps) return;
+
+      if (saved.incomplete) {
+        fb.className = `feedback-banner is-visible is-err`;
+        title.textContent = `Завершите оба маршрута до ${sc.end}`;
+        summary.textContent = `Проложите путь от ${sc.start} до ${sc.end} как для протокола RIP, так и для протокола OSPF.`;
+        steps.innerHTML = ``;
+        return;
+      }
+
+      const optRip = computeShortestPath(sc, `rip`);
+      const optOspf = computeShortestPath(sc, `ospf`);
+      const userRip = computePathCost(sc, appState.l2RipPath);
+      const userOspf = computePathCost(sc, appState.l2OspfPath);
+
+      fb.className = `feedback-banner is-visible ${saved.correct ? `is-ok` : `is-err`}`;
+      title.textContent = saved.correct
+        ? `Отлично! Оба маршрута найдены оптимально`
+        : `Один или оба пути неоптимальны`;
+      summary.textContent = sc.explanation;
+
+      steps.innerHTML = `
+        <div class="trace-step">
+          <span class="trace-step__head">RIP (минимум переходов / Беллман–Форд)</span>
+          <span>Ваш путь: ${appState.l2RipPath.join(` → `)} (${userRip.hops} хоп.). Эталон: ${optRip.path.join(` → `)} (${optRip.totalHops} хоп.).</span>
+        </div>
+        <div class="trace-step">
+          <span class="trace-step__head">OSPF (минимальная стоимость / алгоритм Дейкстры SPF)</span>
+          <span>Ваш путь: ${appState.l2OspfPath.join(` → `)} (Cost ${userOspf.cost}). Эталон: ${optOspf.path.join(` → `)} (Cost ${optOspf.totalCost}, ${optOspf.totalHops} хоп.).</span>
+        </div>
+      `;
+    }
+
+    function checkL2Answer() {
+      const sc = L2_SCENARIOS[appState.l2Index];
+      const ripEnd = appState.l2RipPath[appState.l2RipPath.length - 1];
+      const ospfEnd = appState.l2OspfPath[appState.l2OspfPath.length - 1];
+
+      if (ripEnd !== sc.end || ospfEnd !== sc.end) {
+        renderL2Feedback(sc, { incomplete: true });
+        return;
+      }
+
+      const optRip = computeShortestPath(sc, `rip`);
+      const optOspf = computeShortestPath(sc, `ospf`);
+      const userRip = computePathCost(sc, appState.l2RipPath);
+      const userOspf = computePathCost(sc, appState.l2OspfPath);
+
+      const ripOk = userRip.valid && userRip.hops === optRip.totalHops;
+      const ospfOk = userOspf.valid && userOspf.cost === optOspf.totalCost;
+      const allOk = ripOk && ospfOk;
+
+      appState.attempts++;
+      if (allOk) appState.correctAttempts++;
+
+      appState.l2Results[sc.id] = {
+        checked: true,
+        correct: allOk,
+        ripPath: appState.l2RipPath.slice(),
+        ospfPath: appState.l2OspfPath.slice()
+      };
+
+      renderLevel2();
+      schedulePersist();
+    }
+
+    function nextL2Scenario() {
+      const nextIdx = (appState.l2Index + 1) % L2_SCENARIOS.length;
+      selectL2Scenario(nextIdx);
+    }
+
+    /* =========================================================================
+       INIT
+       ========================================================================= */
+    async function initApp() {
+      await loadStateFromShim();
+
+      // Restore L1 selections if saved
+      const sc1 = L1_SCENARIOS[appState.l1Index];
+      if (sc1 && appState.l1Results[sc1.id]) {
+        const sr1 = appState.l1Results[sc1.id];
+        appState.l1SelectedRouteId = sr1.routeId || null;
+        appState.l1SelectedIface = sr1.iface || null;
+        appState.l1SelectedReason = sr1.reason || null;
+      }
+
+      // Restore L2 paths if saved
+      const sc2 = L2_SCENARIOS[appState.l2Index];
+      if (sc2) {
+        const sr2 = appState.l2Results[sc2.id];
+        if (sr2 && Array.isArray(sr2.ripPath) && Array.isArray(sr2.ospfPath)) {
+          appState.l2RipPath = sr2.ripPath.slice();
+          appState.l2OspfPath = sr2.ospfPath.slice();
+        } else {
+          appState.l2RipPath = [sc2.start];
+          appState.l2OspfPath = [sc2.start];
+        }
+      }
+
+      switchLevel(appState.activeLevel);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, function () {
+      initApp();
+    });
+  </script>
+</body>
+</html>

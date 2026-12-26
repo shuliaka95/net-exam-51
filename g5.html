@@ -1,0 +1,2288 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="carbon">
+  <title>Интерактивный конструктор сетевых последовательностей — ARP, TCP, DHCP</title>
+  
+  
+  
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0043ce;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series & protocol role containers */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+      --broadcast-container: #e8daff;
+      --on-broadcast-container: #161616;
+      --positive-container: #defbe6;
+      --error-container: #fff1f1;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+
+      /* Shared tokens */
+      --positive: var(--tertiary);
+      --warning: #8e6a00;
+      --focus: var(--primary);
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+    }
+    header { position: static !important; }
+    button, input, select, textarea { font-family: inherit; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1240px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Typography helpers */
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      font-size: var(--display-size);
+      letter-spacing: 0;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline strong {
+      font-weight: 600;
+    }
+    .lede {
+      margin: var(--space-sm) 0 0;
+      max-width: 68ch;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+    }
+    .mono-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .section-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--headline-size);
+      line-height: 1.25;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .subhead {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.3;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    /* Header block */
+    .top-header {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .header-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    /* Metric strip */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .metric-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .metric-tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+    .metric-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 1.75rem;
+      line-height: 1.15;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+    .metric-hint {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Scenario tabs */
+    .tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: var(--rule);
+      gap: var(--space-xs);
+    }
+    .tab-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-md) var(--space-lg) var(--space-sm);
+      min-height: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+      font-weight: 400;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      border-bottom: var(--indicator);
+      color: var(--on-surface);
+      font-weight: 600;
+    }
+    .tab-status-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      background: var(--surface-container-high);
+      color: var(--on-surface-variant);
+    }
+    .tab-btn.is-solved .tab-status-dot {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+
+    /* Scenario overview strip */
+    .scenario-banner {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      border-left: 3px solid var(--primary);
+    }
+    .scenario-banner-copy {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .legend-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: center;
+    }
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      font-size: var(--label-size);
+      font-family: var(--font-label);
+      font-weight: 500;
+    }
+    .tag-unicast {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .tag-broadcast {
+      background: var(--broadcast-container);
+      color: var(--on-broadcast-container);
+    }
+
+    /* Main workspace 2-column asymmetric grid */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .layer {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .layer-nested {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+
+    /* Message pool */
+    .pool-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .pool-card {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-sm) var(--space-md);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+      user-select: none;
+    }
+    .pool-card:hover:not(:disabled) {
+      background: var(--surface-container-high);
+      box-shadow: inset 3px 0 0 var(--primary);
+    }
+    .pool-card:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      background: var(--surface-container);
+    }
+    .pool-card.is-dragging {
+      opacity: 0.55;
+    }
+    .pool-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .pool-card-title {
+      font-weight: 600;
+      font-size: var(--body-size);
+      color: var(--on-surface);
+    }
+    .pool-card-route {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .pool-card-desc {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      line-height: 1.4;
+    }
+    .pool-empty {
+      padding: var(--space-md);
+      background: var(--background);
+      border: 1px dashed var(--outline);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+    }
+
+    /* Sequence slots */
+    .slots-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .slot-row {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-sm) var(--space-md);
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--space-md);
+      align-items: center;
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+      container-type: inline-size;
+    }
+    .slot-row.is-drop-target {
+      background: var(--primary-container);
+      box-shadow: inset 0 0 0 2px var(--primary);
+    }
+    .slot-row.is-active-inspect {
+      box-shadow: inset 3px 0 0 var(--primary);
+    }
+    .slot-row.is-correct {
+      box-shadow: inset 3px 0 0 var(--tertiary);
+    }
+    .slot-row.is-wrong {
+      background: var(--error-container);
+      box-shadow: inset 3px 0 0 var(--error);
+    }
+
+    .slot-index {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-xs);
+      min-width: 72px;
+    }
+    .slot-num {
+      font-family: var(--font-label);
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      line-height: 1;
+    }
+    .slot-phase {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+
+    .slot-content {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      min-width: 0;
+    }
+    .slot-placeholder {
+      padding: var(--space-sm) 0;
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+      border-bottom: 1px dashed var(--outline-variant);
+    }
+    .slot-msg-title {
+      font-weight: 600;
+      color: var(--on-surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .slot-msg-route {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .slot-feedback-line {
+      font-size: 0.8125rem;
+      line-height: 1.35;
+      margin-top: var(--space-xs);
+    }
+    .slot-feedback-line.is-ok { color: var(--tertiary); }
+    .slot-feedback-line.is-err { color: var(--error); }
+
+    .slot-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: var(--space-sm);
+    }
+
+    /* Segmented cast selector (Unicast / Broadcast) */
+    .cast-group {
+      display: inline-flex;
+      border: 1px solid var(--outline);
+      background: var(--surface-container);
+    }
+    .cast-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--on-surface-variant);
+      min-height: 44px;
+      padding: 0 var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .cast-btn + .cast-btn {
+      border-left: 1px solid var(--outline-variant);
+    }
+    .cast-btn:hover:not(:disabled) {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .cast-btn.is-selected-unicast {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .cast-btn.is-selected-broadcast {
+      background: var(--data-2);
+      color: var(--on-primary);
+    }
+    .cast-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .icon-btn-group {
+      display: inline-flex;
+      gap: var(--space-xs);
+    }
+    .icon-btn {
+      appearance: none;
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      color: var(--on-surface);
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .icon-btn:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+    .icon-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    .icon-btn.is-danger:hover:not(:disabled) {
+      background: var(--error-container);
+      color: var(--error);
+    }
+
+    @container (max-width: 540px) {
+      .slot-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-sm);
+      }
+      .slot-index {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+      }
+      .slot-controls {
+        justify-content: flex-start;
+      }
+    }
+
+    /* Buttons (Carbon) */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .btn {
+      appearance: none;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      font-size: var(--body-size);
+      font-weight: 400;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .btn-compact {
+      min-height: 40px;
+      padding: var(--space-xs) var(--space-md);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+    .btn-secondary {
+      background: transparent;
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+      border: 1px solid transparent;
+      padding-right: var(--space-md);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Notification banner (Carbon) */
+    .notice-strip {
+      background: var(--background);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .notice-strip.is-success {
+      background: var(--positive-container);
+      border-left-color: var(--tertiary);
+    }
+    .notice-strip.is-error {
+      background: var(--error-container);
+      border-left-color: var(--error);
+    }
+    .notice-title {
+      font-weight: 600;
+      color: var(--on-surface);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .notice-body {
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    /* Visualizer & Frame Inspector (Right column) */
+    .viz-panel {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .topology-stage {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-md);
+      min-height: 290px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .topology-svg {
+      width: 100%;
+      height: auto;
+      min-height: 210px;
+      display: block;
+    }
+
+    /* Player controls */
+    .player-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      padding-top: var(--space-sm);
+      border-top: var(--rule);
+    }
+    .step-dots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      align-items: center;
+    }
+    .step-dot-btn {
+      appearance: none;
+      min-width: 34px;
+      min-height: 34px;
+      padding: 0 var(--space-xs);
+      border: 1px solid var(--outline-variant);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      cursor: pointer;
+    }
+    .step-dot-btn.is-current {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    /* Inspector table */
+    .inspector-box {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .kv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .kv-row {
+      display: grid;
+      grid-template-columns: 120px minmax(0, 1fr);
+      gap: var(--space-sm);
+      padding: var(--space-xs) 0;
+      border-top: var(--rule);
+      font-size: 0.875rem;
+    }
+    .kv-row:first-child {
+      border-top: 0;
+    }
+    .kv-key {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+    }
+    .kv-val {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      color: var(--on-surface);
+      word-break: break-word;
+    }
+
+    /* Reference Table */
+    .ref-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: var(--rule);
+    }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.875rem;
+    }
+    .carbon-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: 1px solid var(--outline);
+    }
+    .carbon-table tbody td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    .mono-cell {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+    }
+
+    .sources-footer {
+      padding-top: var(--space-md);
+      border-top: var(--rule);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Packet pulse animation (GPU safe) */
+    @keyframes packetSlide {
+      0% { opacity: 0.25; transform: scale(0.92); }
+      50% { opacity: 1; transform: scale(1.03); }
+      100% { opacity: 0.95; transform: scale(1); }
+    }
+    .packet-anim {
+      animation: packetSlide var(--dur-long) var(--ease-out);
+      transform-origin: center;
+    }
+
+    /* Responsive breakpoints */
+    @media (max-width: 960px) {
+      .workspace-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-md);
+      }
+      .metrics-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .tab-btn {
+        width: 100%;
+      }
+      .kv-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-xs);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+<script>window.notebookAppApi={getAppState:()=>JSON.parse(localStorage.getItem('lab5')),setAppState:v=>localStorage.setItem('lab5',JSON.stringify(v))}</script><link rel="stylesheet" href="lab.css"></head>
+<body>
+  <main class="page-grid">
+    <!-- Header -->
+    <header class="top-header">
+      <div class="header-row">
+        <div>
+          <span class="mono-label">Тренажёр сетевых протоколов · L2 / L4 / L7</span>
+          <h1 class="headline">Конструктор сетевых <strong>последовательностей</strong></h1>
+          <p class="lede">
+            Расположите служебные сообщения в верном хронологическом порядке и определите тип рассылки — <strong>Unicast</strong> (одноадресная) или <strong>Broadcast</strong> (широковещательная) — для ARP, TCP и DHCP DORA.
+          </p>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn btn-ghost btn-compact" id="btn-reset-all" onclick="handleResetAll(this)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+              <path d="M3 3v5h5"/>
+            </svg>
+            Сбросить весь прогресс
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Metric Strip -->
+      <section class="metrics-grid" aria-label="Сводка прогресса">
+        <div class="metric-tile key-tile">
+          <span class="mono-label">Решено сценариев</span>
+          <span class="metric-value" id="metric-solved">0 / 3</span>
+          <span class="metric-hint" id="metric-solved-hint">Выберите сценарий ниже</span>
+        </div>
+        <div class="metric-tile">
+          <span class="mono-label">Текущий сценарий</span>
+          <span class="metric-value" id="metric-active-code">ARP</span>
+          <span class="metric-hint" id="metric-active-level">Канальный / Сетевой (L2–L3)</span>
+        </div>
+        <div class="metric-tile">
+          <span class="mono-label">Заполнено шагов</span>
+          <span class="metric-value" id="metric-filled">0 / 2</span>
+          <span class="metric-hint" id="metric-cast-hint">Укажите тип рассылки на каждом шаге</span>
+        </div>
+        <div class="metric-tile">
+          <span class="mono-label">Попыток проверки</span>
+          <span class="metric-value" id="metric-attempts">0</span>
+          <span class="metric-hint" id="metric-accuracy">Ожидание проверки</span>
+        </div>
+      </section>
+    </header>
+
+    <!-- Scenario Navigation Tabs -->
+    <nav class="tabs-bar" aria-label="Выбор сетевого сценария">
+      <button type="button" class="tab-btn is-active" id="tab-arp" onclick="switchScenario('arp')">
+        <span class="tab-status-dot" id="dot-arp">1</span>
+        <span>ARP · Запрос и ответ</span>
+      </button>
+      <button type="button" class="tab-btn" id="tab-tcp" onclick="switchScenario('tcp')">
+        <span class="tab-status-dot" id="dot-tcp">2</span>
+        <span>TCP · Рукопожатие и разрыв</span>
+      </button>
+      <button type="button" class="tab-btn" id="tab-dhcp" onclick="switchScenario('dhcp')">
+        <span class="tab-status-dot" id="dot-dhcp">3</span>
+        <span>DHCP · Алгоритм DORA</span>
+      </button>
+    </nav>
+
+    <!-- Active Scenario Context Banner -->
+    <section class="scenario-banner" aria-live="polite">
+      <div class="scenario-banner-copy">
+        <h2 class="subhead" id="scenario-title">ARP: разрешение IP-адреса в MAC-адрес</h2>
+        <span id="scenario-subtitle" class="metric-hint">
+          Узел 192.168.1.12 очистил ARP-кэш и отправляет ping шлюзу 192.168.1.1.
+        </span>
+      </div>
+      <div class="legend-inline">
+        <span class="tag-pill tag-unicast">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M5 12h14"/>
+            <path d="m13 6 6 6-6 6"/>
+          </svg>
+          Unicast — одному получателю
+        </span>
+        <span class="tag-pill tag-broadcast">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <circle cx="12" cy="12" r="2"/>
+            <path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/>
+          </svg>
+          Broadcast — всем в подсети
+        </span>
+      </div>
+    </section>
+
+    <!-- Main Interactive Workspace -->
+    <section class="workspace-grid">
+      <!-- Left: Sequence Builder -->
+      <div class="layer">
+        <div class="section-head">
+          <div>
+            <span class="mono-label">Шаг 1 · Пул сообщений</span>
+            <h3 class="subhead">Доступные кадры и сегменты</h3>
+          </div>
+          <span class="metric-hint">Нажмите на карточку или перетащите в слот</span>
+        </div>
+
+        <div class="pool-grid" id="message-pool" aria-label="Пул доступных сообщений"></div>
+
+        <div class="section-head">
+          <div>
+            <span class="mono-label">Шаг 2 · Хронология и тип рассылки</span>
+            <h3 class="subhead">Последовательность обмена</h3>
+          </div>
+          <span class="metric-hint">Выберите порядок и режим (Unicast / Broadcast)</span>
+        </div>
+
+        <div class="slots-list" id="sequence-slots" aria-label="Слоты последовательности"></div>
+
+        <!-- Inline feedback area -->
+        <div id="feedback-container" aria-live="polite"></div>
+
+        <!-- Controls -->
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="btn-verify" onclick="verifyScenario()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            Проверить последовательность
+          </button>
+          <button type="button" class="btn btn-secondary" id="btn-shuffle" onclick="resetCurrentScenario()">
+            Перемешать заново
+          </button>
+          <button type="button" class="btn btn-ghost" id="btn-solution" onclick="applySolution()">
+            Показать эталон
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Topology Visualizer & Frame Inspector -->
+      <aside class="viz-panel" aria-label="Визуализация обмена и инспектор">
+        <div class="section-head">
+          <div>
+            <span class="mono-label">Визуальная модель</span>
+            <h3 class="subhead">Схема передачи в сети</h3>
+          </div>
+          <span class="mono-label" id="viz-step-badge">ШАГ 1</span>
+        </div>
+
+        <div class="topology-stage">
+          <svg id="topology-svg" class="topology-svg" viewBox="0 0 460 220" role="img" aria-label="Схема передачи пакетов между узлами сети"></svg>
+
+          <div class="player-bar">
+            <div class="btn-row">
+              <button type="button" class="btn btn-secondary btn-compact" id="btn-prev-step" onclick="stepVisualizer(-1)">
+                ◀ Назад
+              </button>
+              <button type="button" class="btn btn-secondary btn-compact" id="btn-next-step" onclick="stepVisualizer(1)">
+                Вперёд ▶
+              </button>
+              <button type="button" class="btn btn-ghost btn-compact" id="btn-autoplay" onclick="toggleAutoplay()">
+                Автопросмотр
+              </button>
+            </div>
+            <div class="step-dots" id="step-dots" aria-label="Выбор шага для просмотра"></div>
+          </div>
+        </div>
+
+        <div class="inspector-box" id="frame-inspector">
+          <div class="section-head">
+            <span class="mono-label">Инспектор заголовка</span>
+            <span class="mono-label" id="inspector-cast-tag">ОЖИДАНИЕ</span>
+          </div>
+          <div class="kv-list" id="inspector-kv"></div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Grounded Reference Table -->
+    <section class="ref-section">
+      <div class="section-head">
+        <div>
+          <span class="mono-label">Справочная сводка</span>
+          <h2 class="section-title">Сравнение протоколов из курса</h2>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="carbon-table">
+          <thead>
+            <tr>
+              <th>Сценарий</th>
+              <th>Уровень / Транспорт</th>
+              <th>Порядок сообщений</th>
+              <th>Unicast vs Broadcast</th>
+              <th>Ключевые адреса и порты</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>ARP</strong></td>
+              <td class="mono-cell">L2 / L3 · EtherType 0x0806</td>
+              <td class="mono-cell">Request → Reply</td>
+              <td>Запрос — <strong>Broadcast</strong> (<span class="mono-cell">FF-FF-FF-FF-FF-FF</span>), ответ — <strong>Unicast</strong></td>
+              <td class="mono-cell">IP → MAC, хранится в ARP-кэше</td>
+            </tr>
+            <tr>
+              <td><strong>TCP (соединение и разрыв)</strong></td>
+              <td class="mono-cell">L4 · Транспортный</td>
+              <td class="mono-cell">SYN → SYN+ACK → ACK … FIN → ACK → FIN → ACK</td>
+              <td>Все 7 сегментов — строго <strong>Unicast</strong> (точка-точка)</td>
+              <td class="mono-cell">clientSocket ↔ serverSocket / connectionSocket</td>
+            </tr>
+            <tr>
+              <td><strong>DHCP DORA</strong></td>
+              <td class="mono-cell">L7 · UDP (порты 67, 68)</td>
+              <td class="mono-cell">Discover → Offer → Request → Ack</td>
+              <td>Первичный DORA по ЛР №4 и Лекции 13–14 — <strong>Broadcast</strong>; продление аренды позже — Unicast</td>
+              <td class="mono-cell">Клиент: 0.0.0.0 (:68) · Сервер: (:67) · Поле yiaddr</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="sources-footer">
+        Основано на материалах курса: лабораторные работы №1–5 по компьютерным сетям (адресация Ethernet/ARP, IP-адресация, маршрутизация, DHCP DORA, сокеты TCP/UDP), лекции «Канальный уровень», «Транспортный уровень» и «Прикладной уровень».
+      </footer>
+    </section>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    const SCENARIOS = {
+      arp: {
+        id: `arp`,
+        code: `ARP`,
+        level: `Канальный / Сетевой (L2–L3)`,
+        title: `ARP: разрешение IP-адреса в MAC-адрес`,
+        subtitle: `Узел A (192.168.1.12) очистил ARP-кэш (arp -d *) и отправляет ping шлюзу 192.168.1.1.`,
+        topology: `arp`,
+        steps: [
+          {
+            id: `arp-req`,
+            phase: `Запрос`,
+            title: `ARP-запрос (ARP Request)`,
+            short: `ARP Request`,
+            route: `Узел A → поиск MAC для 192.168.1.1`,
+            desc: `Узел A проверяет кэш, не находит MAC-адрес шлюза и спрашивает у сети, кто владеет IP 192.168.1.1.`,
+            correctType: `broadcast`,
+            from: `nodeA`,
+            to: `all`,
+            headers: {
+              src: `Узел A (192.168.1.12 / 00-1A-2B-01-01-0A)`,
+              dst: `MAC: FF-FF-FF-FF-FF-FF · Target IP: 192.168.1.1`,
+              proto: `EtherType 0x0806 · Opcode 1 (Request)`,
+              note: `Узел B получит кадр и отбросит его; Шлюз распознает свой IP.`
+            },
+            explainWrongOrder: `Сначала необходимо отправить ARP-запрос, чтобы узнать MAC-адрес узла назначения.`,
+            explainType: `ARP-запрос всегда передаётся широковещательно (Broadcast, FF-FF-FF-FF-FF-FF), так как MAC получателя ещё неизвестен.`
+          },
+          {
+            id: `arp-rep`,
+            phase: `Ответ`,
+            title: `ARP-ответ (ARP Reply)`,
+            short: `ARP Reply`,
+            route: `Шлюз (192.168.1.1) → Узел A`,
+            desc: `Шлюз сопоставляет свой IP и возвращает физический адрес AA-BB-CC-11-22-33 непосредственно отправителю.`,
+            correctType: `unicast`,
+            from: `gw`,
+            to: `nodeA`,
+            headers: {
+              src: `Шлюз (192.168.1.1 / AA-BB-CC-11-22-33)`,
+              dst: `MAC: 00-1A-2B-01-01-0A · Target IP: 192.168.1.12`,
+              proto: `EtherType 0x0806 · Opcode 2 (Reply)`,
+              note: `Узел A сохраняет пару 192.168.1.1 ↔ AA-BB-CC-11-22-33 в ARP-кэш.`
+            },
+            explainWrongOrder: `ARP-ответ возможен только после получения ARP-запроса.`,
+            explainType: `ARP-ответ является одноадресным (Unicast): шлюз уже знает MAC инициатора из первого пакета.`
+          }
+        ]
+      },
+
+      tcp: {
+        id: `tcp`,
+        code: `TCP`,
+        level: `Транспортный уровень (L4)`,
+        title: `TCP: 3-стороннее рукопожатие и разрыв (FIN/ACK)`,
+        subtitle: `Установление логического канала (SYN → SYN+ACK → ACK) и 4-этапное завершение сеанса по инициативе клиента.`,
+        topology: `tcp`,
+        steps: [
+          {
+            id: `tcp-syn`,
+            phase: `Рукопожатие`,
+            title: `SYN (Клиент → Сервер)`,
+            short: `SYN`,
+            route: `Клиент → Сервер (SYN=1)`,
+            desc: `Клиент обращается к входному сокету serverSocket с флагом SYN=1 для синхронизации счётчиков данных.`,
+            correctType: `unicast`,
+            from: `client`,
+            to: `server`,
+            headers: {
+              src: `Клиент 192.168.1.12:51420`,
+              dst: `Сервер 10.0.0.5:443 (serverSocket)`,
+              proto: `TCP · Флаг SYN=1`,
+              note: `Состояние клиента: LISTEN/CLOSED → SYN_SENT.`
+            },
+            explainWrongOrder: `Любое TCP-соединение начинается с первого сегмента SYN от клиента.`,
+            explainType: `TCP работает строго между двумя конечными точками (Unicast).`
+          },
+          {
+            id: `tcp-synack`,
+            phase: `Рукопожатие`,
+            title: `SYN + ACK (Сервер → Клиент)`,
+            short: `SYN + ACK`,
+            route: `Сервер → Клиент (SYN=1, ACK=1)`,
+            desc: `Сервер создаёт сокет соединения (connectionSocket), подтверждает SYN клиента и отправляет свой SYN.`,
+            correctType: `unicast`,
+            from: `server`,
+            to: `client`,
+            headers: {
+              src: `Сервер 10.0.0.5:443 (connectionSocket)`,
+              dst: `Клиент 192.168.1.12:51420`,
+              proto: `TCP · Флаги SYN=1, ACK=1`,
+              note: `Сервер выделил инфраструктуру обслуживания клиента (SYN_RCVD).`
+            },
+            explainWrongOrder: `Сервер отвечает сегментом SYN+ACK на втором шаге рукопожатия.`,
+            explainType: `Ответ сервера направлен конкретному клиенту (Unicast).`
+          },
+          {
+            id: `tcp-ack-est`,
+            phase: `Рукопожатие`,
+            title: `ACK — вход в ESTABLISHED (Клиент → Сервер)`,
+            short: `ACK (связь)`,
+            route: `Клиент → Сервер (ACK=1)`,
+            desc: `Клиент подтверждает SYN сервера; после получения этого ACK обе стороны переходят в состояние ESTABLISHED.`,
+            correctType: `unicast`,
+            from: `client`,
+            to: `server`,
+            headers: {
+              src: `Клиент 192.168.1.12:51420`,
+              dst: `Сервер 10.0.0.5:443`,
+              proto: `TCP · Флаг ACK=1`,
+              note: `Соединение ESTABLISHED — начинается гарантированная доставка данных.`
+            },
+            explainWrongOrder: `Третий шаг рукопожатия — подтверждение ACK от клиента перед обменом данными.`,
+            explainType: `Подтверждение рукопожатия отправляется адресно (Unicast).`
+          },
+          {
+            id: `tcp-fin-cli`,
+            phase: `Разрыв`,
+            title: `FIN — инициация закрытия (Клиент → Сервер)`,
+            short: `FIN (клиент)`,
+            route: `Клиент → Сервер (FIN=1)`,
+            desc: `Клиент достиг последнего байта своего потока и инициирует разрыв соединения флагом FIN=1.`,
+            correctType: `unicast`,
+            from: `client`,
+            to: `server`,
+            headers: {
+              src: `Клиент 192.168.1.12:51420`,
+              dst: `Сервер 10.0.0.5:443`,
+              proto: `TCP · Флаг FIN=1`,
+              note: `Клиент переходит в FIN_WAIT_1 и ждёт подтверждения от сервера.`
+            },
+            explainWrongOrder: `После установления связи разрыв инициируется первым сегментом FIN от клиента.`,
+            explainType: `Управляющий сегмент FIN передаётся по установленному каналу (Unicast).`
+          },
+          {
+            id: `tcp-ack-srv`,
+            phase: `Разрыв`,
+            title: `ACK — квитанция на FIN (Сервер → Клиент)`,
+            short: `ACK (сервер)`,
+            route: `Сервер → Клиент (ACK=1)`,
+            desc: `Сервер подтверждает получение FIN клиента квитанцией ACK=1, закрывая приёмный поток от клиента.`,
+            correctType: `unicast`,
+            from: `server`,
+            to: `client`,
+            headers: {
+              src: `Сервер 10.0.0.5:443`,
+              dst: `Клиент 192.168.1.12:51420`,
+              proto: `TCP · Флаг ACK=1`,
+              note: `Сервер переходит в CLOSE_WAIT; клиент — в FIN_WAIT_2.`
+            },
+            explainWrongOrder: `На полученный FIN клиента сервер сперва отвечает подтверждением ACK.`,
+            explainType: `Квитанция ACK всегда адресная (Unicast).`
+          },
+          {
+            id: `tcp-fin-srv`,
+            phase: `Разрыв`,
+            title: `FIN — закрытие со стороны сервера (Сервер → Клиент)`,
+            short: `FIN (сервер)`,
+            route: `Сервер → Клиент (FIN=1)`,
+            desc: `Сервер завершает передачу оставшихся данных и отправляет свой сегмент FIN=1.`,
+            correctType: `unicast`,
+            from: `server`,
+            to: `client`,
+            headers: {
+              src: `Сервер 10.0.0.5:443`,
+              dst: `Клиент 192.168.1.12:51420`,
+              proto: `TCP · Флаг FIN=1`,
+              note: `Сервер переходит в LAST_ACK и ожидает финальный ACK клиента.`
+            },
+            explainWrongOrder: `После подтверждения FIN клиента сервер закрывает собственное направление сегментом FIN.`,
+            explainType: `Сегмент FIN от сервера передаётся адресно клиенту (Unicast).`
+          },
+          {
+            id: `tcp-ack-fin`,
+            phase: `Разрыв`,
+            title: `ACK — завершение сеанса (Клиент → Сервер)`,
+            short: `ACK (финал)`,
+            route: `Клиент → Сервер (ACK=1)`,
+            desc: `Клиент отправляет завершающий ACK и выдерживает тайм-аут, чтобы убедиться в его доставке без аварийных сигналов.`,
+            correctType: `unicast`,
+            from: `client`,
+            to: `server`,
+            headers: {
+              src: `Клиент 192.168.1.12:51420`,
+              dst: `Сервер 10.0.0.5:443`,
+              proto: `TCP · Флаг ACK=1`,
+              note: `Клиент в TIME_WAIT → CLOSED; сервер переходит в CLOSED.`
+            },
+            explainWrongOrder: `Последний шаг разрыва — завершающий ACK от стороны-инициатора (клиента).`,
+            explainType: `Финальная квитанция ACK направляется серверу по Unicast.`
+          }
+        ]
+      },
+
+      dhcp: {
+        id: `dhcp`,
+        code: `DHCP`,
+        level: `Прикладной уровень (UDP 67 / 68)`,
+        title: `DHCP DORA: автоматическое назначение IP-адреса`,
+        subtitle: `Четырёхэтапный обмен сообщениями (Discovery → Offer → Request → Acknowledgement) при подключении нового устройства.`,
+        topology: `dhcp`,
+        steps: [
+          {
+            id: `dhcp-discover`,
+            phase: `D · Discovery`,
+            title: `DHCPDISCOVER`,
+            short: `Discover`,
+            route: `Клиент (:68) → Поиск сервера (:67)`,
+            desc: `У клиента ещё нет IP-адреса. Он начинает поиск DHCP-серверов в сети, указывая свой MAC-адрес.`,
+            correctType: `broadcast`,
+            from: `client`,
+            to: `all`,
+            headers: {
+              src: `IP: 0.0.0.0:68 · chaddr: MAC клиента`,
+              dst: `IP: 255.255.255.255:67 · MAC: FF-FF-FF-FF-FF-FF`,
+              proto: `DHCP / UDP 68 → 67`,
+              note: `Фактический вопрос: «Присутствует ли DHCP-сервер в сети?»`
+            },
+            explainWrongOrder: `Цикл DORA всегда открывает этап Discovery (DHCPDISCOVER).`,
+            explainType: `DHCPDISCOVER отправляется широковещательно (Broadcast), так как клиент не имеет IP и не знает адреса сервера.`
+          },
+          {
+            id: `dhcp-offer`,
+            phase: `O · Offer`,
+            title: `DHCPOFFER`,
+            short: `Offer`,
+            route: `DHCP-сервер 1 (:67) → Клиент (:68)`,
+            desc: `Найденный сервер предлагает свободный IP-адрес (yiaddr) и параметры сети, идентифицируя клиента по MAC.`,
+            correctType: `broadcast`,
+            from: `dhcp1`,
+            to: `all`,
+            headers: {
+              src: `DHCP-сервер 1 (192.168.1.2:67)`,
+              dst: `IP: 255.255.255.255:68 · yiaddr: 192.168.1.50`,
+              proto: `DHCP / UDP 67 → 68`,
+              note: `В ЛР №4 используется Broadcast; при сброшенном флаге Broadcast возможен L2-unicast.`
+            },
+            explainWrongOrder: `На этапе Offer сервер отвечает предложением на полученный DHCPDISCOVER.`,
+            explainType: `Согласно ЛР №4, DHCPOFFER передаётся широковещательно (Broadcast), так как у клиента ещё нет своего IP-адреса.`
+          },
+          {
+            id: `dhcp-request`,
+            phase: `R · Request`,
+            title: `DHCPREQUEST`,
+            short: `Request`,
+            route: `Клиент (:68) → Выбор сервера (:67)`,
+            desc: `Клиент выбирает предпочитаемый сервер (опция server identifier) и сообщает остальным серверам об отказе от их офферов.`,
+            correctType: `broadcast`,
+            from: `client`,
+            to: `all`,
+            headers: {
+              src: `IP: 0.0.0.0:68 · requested ip: 192.168.1.50`,
+              dst: `IP: 255.255.255.255:67 · server id: 192.168.1.2`,
+              proto: `DHCP / UDP 68 → 67`,
+              note: `Извещает выбранный сервер о согласии, а остальные — об отклонении предложений.`
+            },
+            explainWrongOrder: `На этапе Request клиент принимает одно из полученных предложений DHCPOFFER.`,
+            explainType: `DHCPREQUEST при первичном получении адреса является широковещательным (Broadcast), чтобы его услышали все DHCP-серверы.`
+          },
+          {
+            id: `dhcp-ack`,
+            phase: `A · Ack`,
+            title: `DHCPACK`,
+            short: `Ack`,
+            route: `DHCP-сервер 1 (:67) → Клиент (:68)`,
+            desc: `Выбранный сервер окончательно закрепляет IP-адрес за клиентом и задаёт срок аренды (Lease Time).`,
+            correctType: `broadcast`,
+            from: `dhcp1`,
+            to: `all`,
+            headers: {
+              src: `DHCP-сервер 1 (192.168.1.2:67)`,
+              dst: `IP: 255.255.255.255:68 · yiaddr: 192.168.1.50`,
+              proto: `DHCP / UDP 67 → 68`,
+              note: `Аренда подтверждена. При последующем продлении аренды будет использоваться Unicast.`
+            },
+            explainWrongOrder: `Завершающий четвёртый этап DORA — подтверждение DHCPACK от сервера.`,
+            explainType: `На завершении первичного цикла DORA сервер отправляет Broadcast DHCPACK до активации IP на интерфейсе клиента.`
+          }
+        ]
+      }
+    };
+
+    const SCENARIO_ORDER = [`arp`, `tcp`, `dhcp`];
+
+    let dragPayload = null;
+    let autoplayTimer = null;
+    let userInteracted = false;
+
+    function createInitialScenarioState(scenarioId) {
+      const sc = SCENARIOS[scenarioId];
+      const ids = sc.steps.map(function(s) { return s.id; });
+      const shuffled = shuffleNotSolved(ids);
+      return {
+        pool: shuffled,
+        slots: sc.steps.map(function() { return { msgId: null, cast: null }; }),
+        solved: false,
+        checked: false,
+        slotResults: []
+      };
+    }
+
+    function shuffleNotSolved(ids) {
+      const copy = ids.slice();
+      if (copy.length <= 1) return copy;
+      if (copy.length === 2) {
+        return [copy[1], copy[0]];
+      }
+      for (let attempt = 0; attempt < 12; attempt++) {
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        const isSame = copy.every(function(val, idx) { return val === ids[idx]; });
+        if (!isSame) return copy;
+      }
+      const first = copy.shift();
+      copy.push(first);
+      return copy;
+    }
+
+    function ensureStateIntegrity(loaded) {
+      const base = {
+        activeScenario: `arp`,
+        attempts: 0,
+        inspectStepIndex: 0,
+        scenarios: {}
+      };
+      if (loaded && typeof loaded === `object`) {
+        if (SCENARIOS[loaded.activeScenario]) base.activeScenario = loaded.activeScenario;
+        if (typeof loaded.attempts === `number` && loaded.attempts >= 0) base.attempts = loaded.attempts;
+        if (typeof loaded.inspectStepIndex === `number` && loaded.inspectStepIndex >= 0) {
+          base.inspectStepIndex = loaded.inspectStepIndex;
+        }
+      }
+      SCENARIO_ORDER.forEach(function(scId) {
+        const sc = SCENARIOS[scId];
+        const savedSc = loaded && loaded.scenarios ? loaded.scenarios[scId] : null;
+        if (savedSc && Array.isArray(savedSc.slots) && savedSc.slots.length === sc.steps.length && Array.isArray(savedSc.pool)) {
+          base.scenarios[scId] = {
+            pool: savedSc.pool.slice(),
+            slots: savedSc.slots.map(function(sl) {
+              return {
+                msgId: sl && sl.msgId ? sl.msgId : null,
+                cast: sl && (sl.cast === `unicast` || sl.cast === `broadcast`) ? sl.cast : null
+              };
+            }),
+            solved: Boolean(savedSc.solved),
+            checked: Boolean(savedSc.checked),
+            slotResults: Array.isArray(savedSc.slotResults) ? savedSc.slotResults.slice() : []
+          };
+        } else {
+          base.scenarios[scId] = createInitialScenarioState(scId);
+        }
+      });
+      return base;
+    }
+
+    let appState = ensureStateIntegrity(null);
+
+    async function persistState() {
+      userInteracted = true;
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+        } catch (err) {
+          /* ignore transient persistence error */
+        }
+      }
+    }
+
+    function getStepById(scenarioId, msgId) {
+      const sc = SCENARIOS[scenarioId];
+      if (!sc || !msgId) return null;
+      for (let i = 0; i < sc.steps.length; i++) {
+        if (sc.steps[i].id === msgId) return sc.steps[i];
+      }
+      return null;
+    }
+
+    function switchScenario(scenarioId) {
+      if (!SCENARIOS[scenarioId]) return;
+      stopAutoplay();
+      appState.activeScenario = scenarioId;
+      appState.inspectStepIndex = 0;
+      renderAll();
+      persistState();
+    }
+
+    function placeFromPool(msgId) {
+      const scId = appState.activeScenario;
+      const scState = appState.scenarios[scId];
+      const poolIdx = scState.pool.indexOf(msgId);
+      if (poolIdx === -1) return;
+      let targetIdx = -1;
+      for (let i = 0; i < scState.slots.length; i++) {
+        if (!scState.slots[i].msgId) {
+          targetIdx = i;
+          break;
+        }
+      }
+      if (targetIdx === -1) return;
+      scState.pool.splice(poolIdx, 1);
+      scState.slots[targetIdx].msgId = msgId;
+      scState.checked = false;
+      scState.solved = false;
+      scState.slotResults = [];
+      appState.inspectStepIndex = targetIdx;
+      renderAll();
+      persistState();
+    }
+
+    function returnToPool(slotIdx) {
+      const scId = appState.activeScenario;
+      const scState = appState.scenarios[scId];
+      const slot = scState.slots[slotIdx];
+      if (!slot || !slot.msgId) return;
+      scState.pool.push(slot.msgId);
+      slot.msgId = null;
+      slot.cast = null;
+      scState.checked = false;
+      scState.solved = false;
+      scState.slotResults = [];
+      renderAll();
+      persistState();
+    }
+
+    function moveSlot(slotIdx, delta) {
+      const scId = appState.activeScenario;
+      const scState = appState.scenarios[scId];
+      const nextIdx = slotIdx + delta;
+      if (nextIdx < 0 || nextIdx >= scState.slots.length) return;
+      const tmp = scState.slots[slotIdx];
+      scState.slots[slotIdx] = scState.slots[nextIdx];
+      scState.slots[nextIdx] = tmp;
+      scState.checked = false;
+      scState.solved = false;
+      scState.slotResults = [];
+      appState.inspectStepIndex = nextIdx;
+      renderAll();
+      persistState();
+    }
+
+    function setSlotCast(slotIdx, castType) {
+      const scId = appState.activeScenario;
+      const scState = appState.scenarios[scId];
+      const slot = scState.slots[slotIdx];
+      if (!slot || !slot.msgId) return;
+      slot.cast = castType;
+      scState.checked = false;
+      scState.solved = false;
+      scState.slotResults = [];
+      appState.inspectStepIndex = slotIdx;
+      renderAll();
+      persistState();
+    }
+
+    function selectInspectStep(slotIdx) {
+      const sc = SCENARIOS[appState.activeScenario];
+      if (slotIdx < 0 || slotIdx >= sc.steps.length) return;
+      appState.inspectStepIndex = slotIdx;
+      renderAll();
+    }
+
+    function stepVisualizer(delta) {
+      const sc = SCENARIOS[appState.activeScenario];
+      const len = sc.steps.length;
+      appState.inspectStepIndex = (appState.inspectStepIndex + delta + len) % len;
+      renderVisualizer();
+      renderSlotsSelection();
+    }
+
+    function toggleAutoplay() {
+      const btn = document.getElementById(`btn-autoplay`);
+      if (autoplayTimer) {
+        stopAutoplay();
+        return;
+      }
+      if (btn) btn.textContent = `Пауза`;
+      autoplayTimer = setInterval(function() {
+        stepVisualizer(1);
+      }, 1500);
+    }
+
+    function stopAutoplay() {
+      if (autoplayTimer) {
+        clearInterval(autoplayTimer);
+        autoplayTimer = null;
+      }
+      const btn = document.getElementById(`btn-autoplay`);
+      if (btn) btn.textContent = `Автопросмотр`;
+    }
+
+    function verifyScenario() {
+      const scId = appState.activeScenario;
+      const sc = SCENARIOS[scId];
+      const scState = appState.scenarios[scId];
+
+      const missingMsgs = scState.slots.some(function(s) { return !s.msgId; });
+      const missingCasts = scState.slots.some(function(s) { return !s.cast; });
+
+      if (missingMsgs || missingCasts) {
+        scState.checked = true;
+        scState.solved = false;
+        scState.slotResults = scState.slots.map(function(s, idx) {
+          if (!s.msgId) return { ok: false, reason: `Слот пуст — поместите сюда сообщение из пула.` };
+          if (!s.cast) return { ok: false, reason: `Выберите тип рассылки: Unicast или Broadcast.` };
+          return { ok: true, reason: `` };
+        });
+        renderAll();
+        return;
+      }
+
+      appState.attempts += 1;
+      let allOk = true;
+      const results = [];
+
+      for (let i = 0; i < sc.steps.length; i++) {
+        const expected = sc.steps[i];
+        const actual = scState.slots[i];
+        const orderOk = actual.msgId === expected.id;
+        const castOk = actual.cast === expected.correctType;
+        if (orderOk && castOk) {
+          results.push({ ok: true, reason: expected.explainType });
+        } else {
+          allOk = false;
+          const parts = [];
+          if (!orderOk) {
+            const placedStep = getStepById(scId, actual.msgId);
+            parts.push(`На шаге ${i + 1} ожидается «${expected.short}», а выбрано «${placedStep ? placedStep.short : ''}». ${expected.explainWrongOrder}`);
+          }
+          if (!castOk) {
+            const expectedLabel = expected.correctType === `broadcast` ? `Broadcast` : `Unicast`;
+            parts.push(`Тип рассылки должен быть ${expectedLabel}. ${expected.explainType}`);
+          }
+          results.push({ ok: false, reason: parts.join(` `) });
+        }
+      }
+
+      scState.checked = true;
+      scState.solved = allOk;
+      scState.slotResults = results;
+
+      if (!allOk) {
+        for (let i = 0; i < results.length; i++) {
+          if (!results[i].ok) {
+            appState.inspectStepIndex = i;
+            break;
+          }
+        }
+      }
+
+      renderAll();
+      persistState();
+    }
+
+    function resetCurrentScenario() {
+      stopAutoplay();
+      const scId = appState.activeScenario;
+      appState.scenarios[scId] = createInitialScenarioState(scId);
+      appState.inspectStepIndex = 0;
+      renderAll();
+      persistState();
+    }
+
+    function applySolution() {
+      stopAutoplay();
+      const scId = appState.activeScenario;
+      const sc = SCENARIOS[scId];
+      const scState = appState.scenarios[scId];
+      scState.pool = [];
+      scState.slots = sc.steps.map(function(st) {
+        return { msgId: st.id, cast: st.correctType };
+      });
+      scState.checked = true;
+      scState.solved = true;
+      scState.slotResults = sc.steps.map(function(st) {
+        return { ok: true, reason: st.explainType };
+      });
+      appState.inspectStepIndex = 0;
+      renderAll();
+      persistState();
+    }
+
+    function handleResetAll(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Нажмите ещё раз для сброса`;
+        setTimeout(function() {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Сбросить весь прогресс`;
+          }
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `Сбросить весь прогресс`;
+      stopAutoplay();
+      appState = ensureStateIntegrity(null);
+      renderAll();
+      persistState();
+    }
+
+    /* Drag and drop handlers */
+    function handleDragStartPool(ev, msgId) {
+      dragPayload = { source: `pool`, msgId: msgId };
+      if (ev.dataTransfer) {
+        ev.dataTransfer.effectAllowed = `move`;
+        ev.dataTransfer.setData(`text/plain`, msgId);
+      }
+    }
+
+    function handleDragStartSlot(ev, slotIdx) {
+      const scState = appState.scenarios[appState.activeScenario];
+      if (!scState.slots[slotIdx] || !scState.slots[slotIdx].msgId) return;
+      dragPayload = { source: `slot`, slotIdx: slotIdx };
+      if (ev.dataTransfer) {
+        ev.dataTransfer.effectAllowed = `move`;
+        ev.dataTransfer.setData(`text/plain`, String(slotIdx));
+      }
+    }
+
+    function handleDragOverSlot(ev, slotEl) {
+      ev.preventDefault();
+      if (slotEl) slotEl.classList.add(`is-drop-target`);
+    }
+
+    function handleDragLeaveSlot(slotEl) {
+      if (slotEl) slotEl.classList.remove(`is-drop-target`);
+    }
+
+    function handleDropOnSlot(ev, targetSlotIdx, slotEl) {
+      ev.preventDefault();
+      if (slotEl) slotEl.classList.remove(`is-drop-target`);
+      if (!dragPayload) return;
+
+      const scId = appState.activeScenario;
+      const scState = appState.scenarios[scId];
+
+      if (dragPayload.source === `pool`) {
+        const poolIdx = scState.pool.indexOf(dragPayload.msgId);
+        if (poolIdx !== -1) {
+          const existing = scState.slots[targetSlotIdx].msgId;
+          if (existing) {
+            scState.pool.push(existing);
+            scState.slots[targetSlotIdx].cast = null;
+          }
+          scState.pool.splice(poolIdx, 1);
+          scState.slots[targetSlotIdx].msgId = dragPayload.msgId;
+          scState.checked = false;
+          scState.solved = false;
+          scState.slotResults = [];
+          appState.inspectStepIndex = targetSlotIdx;
+        }
+      } else if (dragPayload.source === `slot`) {
+        const fromIdx = dragPayload.slotIdx;
+        if (fromIdx !== targetSlotIdx && scState.slots[fromIdx]) {
+          const tmp = scState.slots[fromIdx];
+          scState.slots[fromIdx] = scState.slots[targetSlotIdx];
+          scState.slots[targetSlotIdx] = tmp;
+          scState.checked = false;
+          scState.solved = false;
+          scState.slotResults = [];
+          appState.inspectStepIndex = targetSlotIdx;
+        }
+      }
+      dragPayload = null;
+      renderAll();
+      persistState();
+    }
+
+    function renderMetricsAndTabs() {
+      let solvedCount = 0;
+      SCENARIO_ORDER.forEach(function(scId) {
+        const st = appState.scenarios[scId];
+        const tabEl = document.getElementById(`tab-${scId}`);
+        const dotEl = document.getElementById(`dot-${scId}`);
+        if (st && st.solved) solvedCount += 1;
+        if (tabEl) {
+          tabEl.classList.toggle(`is-active`, appState.activeScenario === scId);
+          tabEl.classList.toggle(`is-solved`, Boolean(st && st.solved));
+        }
+        if (dotEl) {
+          dotEl.textContent = st && st.solved ? `✓` : String(SCENARIO_ORDER.indexOf(scId) + 1);
+        }
+      });
+
+      const sc = SCENARIOS[appState.activeScenario];
+      const scState = appState.scenarios[appState.activeScenario];
+      const filledCount = scState.slots.filter(function(s) { return Boolean(s.msgId && s.cast); }).length;
+
+      const elSolved = document.getElementById(`metric-solved`);
+      const elSolvedHint = document.getElementById(`metric-solved-hint`);
+      const elActiveCode = document.getElementById(`metric-active-code`);
+      const elActiveLevel = document.getElementById(`metric-active-level`);
+      const elFilled = document.getElementById(`metric-filled`);
+      const elAttempts = document.getElementById(`metric-attempts`);
+      const elAccuracy = document.getElementById(`metric-accuracy`);
+
+      if (elSolved) elSolved.textContent = `${solvedCount} / 3`;
+      if (elSolvedHint) {
+        elSolvedHint.textContent = solvedCount === 3 ? `Все три сценария решены верно` : `Осталось решить: ${3 - solvedCount}`;
+      }
+      if (elActiveCode) elActiveCode.textContent = sc.code;
+      if (elActiveLevel) elActiveLevel.textContent = sc.level;
+      if (elFilled) elFilled.textContent = `${filledCount} / ${sc.steps.length}`;
+      if (elAttempts) elAttempts.textContent = String(appState.attempts);
+      if (elAccuracy) {
+        if (scState.solved) {
+          elAccuracy.textContent = `Текущий сценарий подтверждён`;
+        } else if (scState.checked) {
+          elAccuracy.textContent = `Найдены неточности в сценарии`;
+        } else {
+          elAccuracy.textContent = `Заполните слоты и нажмите «Проверить»`;
+        }
+      }
+
+      const elTitle = document.getElementById(`scenario-title`);
+      const elSubtitle = document.getElementById(`scenario-subtitle`);
+      if (elTitle) elTitle.textContent = sc.title;
+      if (elSubtitle) elSubtitle.textContent = sc.subtitle;
+    }
+
+    function renderPool() {
+      const poolEl = document.getElementById(`message-pool`);
+      if (!poolEl) return;
+      const scId = appState.activeScenario;
+      const scState = appState.scenarios[scId];
+
+      if (scState.pool.length === 0) {
+        poolEl.innerHTML = `<div class="pool-empty">Все сообщения размещены в слотах. Вы можете менять их порядок или вернуть карточку в пул кнопкой «×».</div>`;
+        return;
+      }
+
+      poolEl.innerHTML = scState.pool.map(function(msgId) {
+        const step = getStepById(scId, msgId);
+        if (!step) return ``;
+        return `
+          <button type="button"
+                  class="pool-card"
+                  draggable="true"
+                  onclick="placeFromPool('${step.id}')"
+                  ondragstart="handleDragStartPool(event, '${step.id}')">
+            <span class="pool-card-top">
+              <span class="pool-card-title">${step.title}</span>
+            </span>
+            <span class="pool-card-route">${step.route}</span>
+            <span class="pool-card-desc">${step.desc}</span>
+          </button>
+        `;
+      }).join(``);
+    }
+
+    function renderSlots() {
+      const listEl = document.getElementById(`sequence-slots`);
+      if (!listEl) return;
+      const scId = appState.activeScenario;
+      const sc = SCENARIOS[scId];
+      const scState = appState.scenarios[scId];
+
+      listEl.innerHTML = scState.slots.map(function(slot, idx) {
+        const expectedMeta = sc.steps[idx];
+        const placedStep = getStepById(scId, slot.msgId);
+        const res = scState.checked && scState.slotResults[idx] ? scState.slotResults[idx] : null;
+        let stateClass = ``;
+        if (res) {
+          stateClass = res.ok ? `is-correct` : `is-wrong`;
+        } else if (idx === appState.inspectStepIndex) {
+          stateClass = `is-active-inspect`;
+        }
+
+        const castUnicastClass = slot.cast === `unicast` ? `is-selected-unicast` : ``;
+        const castBroadcastClass = slot.cast === `broadcast` ? `is-selected-broadcast` : ``;
+        const disabledAttr = placedStep ? `` : `disabled`;
+        const upDisabled = idx === 0 || !placedStep ? `disabled` : ``;
+        const downDisabled = idx === scState.slots.length - 1 || !placedStep ? `disabled` : ``;
+        const numLabel = idx + 1 < 10 ? `0${idx + 1}` : `${idx + 1}`;
+
+        const msgBodyHtml = placedStep ? `
+          <div class="slot-msg-title">
+            <span>${placedStep.title}</span>
+          </div>
+          <div class="slot-msg-route">${placedStep.route}</div>
+        ` : `
+          <div class="slot-placeholder">Слот свободен — нажмите на сообщение в пуле или перетащите его сюда</div>
+        `;
+
+        const feedbackHtml = res && res.reason ? `
+          <div class="slot-feedback-line ${res.ok ? `is-ok` : `is-err`}">
+            ${res.ok ? `✓ Верно:` : `✕ Ошибка:`} ${res.reason}
+          </div>
+        ` : ``;
+
+        return `
+          <div class="slot-row ${stateClass}"
+               data-slot-idx="${idx}"
+               draggable="${placedStep ? `true` : `false`}"
+               onclick="selectInspectStep(${idx})"
+               ondragstart="handleDragStartSlot(event, ${idx})"
+               ondragover="handleDragOverSlot(event, this)"
+               ondragleave="handleDragLeaveSlot(this)"
+               ondrop="handleDropOnSlot(event, ${idx}, this)">
+            <div class="slot-index">
+              <span class="slot-num">${numLabel}</span>
+              <span class="slot-phase">${expectedMeta.phase}</span>
+            </div>
+
+            <div class="slot-content">
+              ${msgBodyHtml}
+              ${feedbackHtml}
+            </div>
+
+            <div class="slot-controls" onclick="event.stopPropagation()">
+              <div class="cast-group" role="group" aria-label="Тип рассылки для шага ${idx + 1}">
+                <button type="button"
+                        class="cast-btn ${castUnicastClass}"
+                        ${disabledAttr}
+                        onclick="setSlotCast(${idx}, 'unicast')"
+                        aria-pressed="${slot.cast === `unicast` ? `true` : `false`}">
+                  Unicast
+                </button>
+                <button type="button"
+                        class="cast-btn ${castBroadcastClass}"
+                        ${disabledAttr}
+                        onclick="setSlotCast(${idx}, 'broadcast')"
+                        aria-pressed="${slot.cast === `broadcast` ? `true` : `false`}">
+                  Broadcast
+                </button>
+              </div>
+              <div class="icon-btn-group">
+                <button type="button" class="icon-btn" ${upDisabled} onclick="moveSlot(${idx}, -1)" title="Переместить выше" aria-label="Переместить шаг ${idx + 1} выше">▲</button>
+                <button type="button" class="icon-btn" ${downDisabled} onclick="moveSlot(${idx}, 1)" title="Переместить ниже" aria-label="Переместить шаг ${idx + 1} ниже">▼</button>
+                <button type="button" class="icon-btn is-danger" ${disabledAttr} onclick="returnToPool(${idx})" title="Вернуть в пул" aria-label="Убрать сообщение из шага ${idx + 1}">✕</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join(``);
+    }
+
+    function renderSlotsSelection() {
+      const listEl = document.getElementById(`sequence-slots`);
+      if (!listEl) return;
+      const rows = listEl.querySelectorAll(`.slot-row`);
+      rows.forEach(function(row, idx) {
+        if (!row.classList.contains(`is-correct`) && !row.classList.contains(`is-wrong`)) {
+          row.classList.toggle(`is-active-inspect`, idx === appState.inspectStepIndex);
+        }
+      });
+    }
+
+    function renderFeedbackBanner() {
+      const container = document.getElementById(`feedback-container`);
+      if (!container) return;
+      const scState = appState.scenarios[appState.activeScenario];
+
+      if (!scState.checked) {
+        container.innerHTML = ``;
+        return;
+      }
+
+      if (scState.solved) {
+        container.innerHTML = `
+          <div class="notice-strip is-success">
+            <div class="notice-title">✓ Последовательность и типы рассылки полностью верны</div>
+            <p class="notice-body">Используйте кнопки «Назад» и «Вперёд» справа, чтобы пошагово просмотреть передачу каждого кадра и заголовки в инспекторе.</p>
+          </div>
+        `;
+      } else {
+        const errCount = scState.slotResults.filter(function(r) { return !r.ok; }).length;
+        container.innerHTML = `
+          <div class="notice-strip is-error">
+            <div class="notice-title">✕ Есть замечания в ${errCount} ${errCount === 1 ? `шаге` : `шагах`}</div>
+            <p class="notice-body">Проверьте подсказки в выделенных красным слотах: убедитесь, что все сообщения размещены, порядок соответствует протоколу, а режим Unicast / Broadcast выбран корректно.</p>
+          </div>
+        `;
+      }
+    }
+
+    function renderVisualizer() {
+      const scId = appState.activeScenario;
+      const sc = SCENARIOS[scId];
+      const scState = appState.scenarios[scId];
+      const idx = Math.min(appState.inspectStepIndex, sc.steps.length - 1);
+      const slot = scState.slots[idx];
+      const placedStep = slot && slot.msgId ? getStepById(scId, slot.msgId) : null;
+      const activeCast = slot && slot.cast ? slot.cast : (scState.solved && placedStep ? placedStep.correctType : null);
+
+      const badgeEl = document.getElementById(`viz-step-badge`);
+      if (badgeEl) {
+        badgeEl.textContent = `ШАГ ${idx + 1} ИЗ ${sc.steps.length}`;
+      }
+
+      const dotsEl = document.getElementById(`step-dots`);
+      if (dotsEl) {
+        dotsEl.innerHTML = sc.steps.map(function(s, sIdx) {
+          return `<button type="button" class="step-dot-btn ${sIdx === idx ? `is-current` : ``}" onclick="selectInspectStep(${sIdx})">${sIdx + 1}</button>`;
+        }).join(``);
+      }
+
+      renderTopologySvg(sc, placedStep, activeCast, scState.checked);
+      renderInspector(sc, idx, placedStep, activeCast, scState.checked);
+    }
+
+    function renderTopologySvg(sc, placedStep, activeCast, isChecked) {
+      const svg = document.getElementById(`topology-svg`);
+      if (!svg) return;
+
+      const strokeColor = activeCast === `broadcast` ? `var(--data-2)` : `var(--primary)`;
+      const fillTint = activeCast === `broadcast` ? `var(--broadcast-container)` : `var(--primary-container)`;
+      const castBadgeText = activeCast === `broadcast` ? `BROADCAST` : (activeCast === `unicast` ? `UNICAST` : `НЕ ЗАДАНО`);
+
+      let nodesSvg = ``;
+      let arrowSvg = ``;
+
+      if (sc.topology === `arp`) {
+        nodesSvg = `
+          <line x1="70" y1="115" x2="225" y2="115" stroke="var(--outline)" stroke-width="2"/>
+          <line x1="225" y1="115" x2="385" y2="55" stroke="var(--outline)" stroke-width="2"/>
+          <line x1="225" y1="115" x2="385" y2="170" stroke="var(--outline)" stroke-width="2"/>
+
+          <rect x="14" y="84" width="112" height="62" fill="var(--surface-container)" stroke="var(--on-surface)" stroke-width="1.5"/>
+          <text x="70" y="106" text-anchor="middle" font-family="var(--font-headline)" font-size="12" font-weight="600" fill="var(--on-surface)">Узел A</text>
+          <text x="70" y="123" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">192.168.1.12</text>
+          <text x="70" y="137" text-anchor="middle" font-family="var(--font-label)" font-size="9" fill="var(--on-surface-variant)">MAC ...01-0A</text>
+
+          <rect x="180" y="88" width="90" height="54" fill="var(--surface-container-high)" stroke="var(--outline)" stroke-width="1.5"/>
+          <text x="225" y="111" text-anchor="middle" font-family="var(--font-headline)" font-size="11" font-weight="600" fill="var(--on-surface)">Коммутатор</text>
+          <text x="225" y="127" text-anchor="middle" font-family="var(--font-label)" font-size="9" fill="var(--on-surface-variant)">Уровень 2</text>
+
+          <rect x="330" y="24" width="116" height="62" fill="var(--surface-container)" stroke="var(--on-surface)" stroke-width="1.5"/>
+          <text x="388" y="46" text-anchor="middle" font-family="var(--font-headline)" font-size="12" font-weight="600" fill="var(--on-surface)">Шлюз (R1)</text>
+          <text x="388" y="63" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">192.168.1.1</text>
+          <text x="388" y="77" text-anchor="middle" font-family="var(--font-label)" font-size="9" fill="var(--on-surface-variant)">MAC ...22-33</text>
+
+          <rect x="330" y="140" width="116" height="62" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="1.5"/>
+          <text x="388" y="162" text-anchor="middle" font-family="var(--font-headline)" font-size="12" font-weight="600" fill="var(--on-surface)">Узел B</text>
+          <text x="388" y="179" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">192.168.1.15</text>
+          <text x="388" y="193" text-anchor="middle" font-family="var(--font-label)" font-size="9" fill="var(--on-surface-variant)">MAC ...01-0B</text>
+        `;
+
+        if (placedStep) {
+          const isFromA = placedStep.from === `nodeA`;
+          if (activeCast === `broadcast`) {
+            if (isFromA) {
+              arrowSvg = `
+                <g class="packet-anim">
+                  <path d="M126 105 L180 105 M270 102 L328 58 M270 122 L328 164" fill="none" stroke="${strokeColor}" stroke-width="3" stroke-dasharray="5 3"/>
+                  <polygon points="330,56 320,56 325,65" fill="${strokeColor}"/>
+                  <polygon points="330,166 320,166 325,157" fill="${strokeColor}"/>
+                  <rect x="135" y="14" width="180" height="26" fill="${fillTint}" stroke="${strokeColor}" stroke-width="1.5"/>
+                  <text x="225" y="31" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--on-surface)">${placedStep.short} · ${castBadgeText}</text>
+                </g>
+              `;
+            } else {
+              arrowSvg = `
+                <g class="packet-anim">
+                  <path d="M330 62 L270 108 M180 122 L128 122 M270 125 L328 164" fill="none" stroke="${strokeColor}" stroke-width="3" stroke-dasharray="5 3"/>
+                  <polygon points="126,122 135,117 135,127" fill="${strokeColor}"/>
+                  <rect x="135" y="14" width="180" height="26" fill="${fillTint}" stroke="${strokeColor}" stroke-width="1.5"/>
+                  <text x="225" y="31" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--on-surface)">${placedStep.short} · ${castBadgeText}</text>
+                </g>
+              `;
+            }
+          } else {
+            arrowSvg = isFromA ? `
+              <g class="packet-anim">
+                <path d="M126 108 L180 108 M270 102 L326 58" fill="none" stroke="${strokeColor}" stroke-width="3"/>
+                <polygon points="330,55 320,56 326,65" fill="${strokeColor}"/>
+                <rect x="135" y="14" width="180" height="26" fill="${fillTint}" stroke="${strokeColor}" stroke-width="1.5"/>
+                <text x="225" y="31" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--on-surface)">${placedStep.short} · ${castBadgeText}</text>
+              </g>
+            ` : `
+              <g class="packet-anim">
+                <path d="M330 60 L270 105 M180 122 L130 122" fill="none" stroke="${strokeColor}" stroke-width="3"/>
+                <polygon points="126,122 136,117 136,127" fill="${strokeColor}"/>
+                <rect x="135" y="14" width="180" height="26" fill="${fillTint}" stroke="${strokeColor}" stroke-width="1.5"/>
+                <text x="225" y="31" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--on-surface)">${placedStep.short} · ${castBadgeText}</text>
+              </g>
+            `;
+          }
+        }
+      } else if (sc.topology === `tcp`) {
+        nodesSvg = `
+          <line x1="138" y1="95" x2="322" y2="95" stroke="var(--outline)" stroke-width="2"/>
+          <line x1="230" y1="95" x2="230" y2="154" stroke="var(--outline-variant)" stroke-width="1.5" stroke-dasharray="3 3"/>
+
+          <rect x="18" y="56" width="120" height="78" fill="var(--surface-container)" stroke="var(--on-surface)" stroke-width="1.5"/>
+          <text x="78" y="80" text-anchor="middle" font-family="var(--font-headline)" font-size="13" font-weight="600" fill="var(--on-surface)">Клиент</text>
+          <text x="78" y="98" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">clientSocket</text>
+          <text x="78" y="114" text-anchor="middle" font-family="var(--font-label)" font-size="9" fill="var(--on-surface-variant)">192.168.1.12:51420</text>
+
+          <rect x="322" y="56" width="120" height="78" fill="var(--surface-container)" stroke="var(--on-surface)" stroke-width="1.5"/>
+          <text x="382" y="80" text-anchor="middle" font-family="var(--font-headline)" font-size="13" font-weight="600" fill="var(--on-surface)">Сервер</text>
+          <text x="382" y="98" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">connectionSocket</text>
+          <text x="382" y="114" text-anchor="middle" font-family="var(--font-label)" font-size="9" fill="var(--on-surface-variant)">10.0.0.5:443</text>
+
+          <rect x="165" y="156" width="130" height="44" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="1"/>
+          <text x="230" y="176" text-anchor="middle" font-family="var(--font-headline)" font-size="11" font-weight="500" fill="var(--on-surface-variant)">Прочие узлы</text>
+          <text x="230" y="191" text-anchor="middle" font-family="var(--font-label)" font-size="9" fill="var(--on-surface-variant)">изолированы от канала</text>
+        `;
+
+        if (placedStep) {
+          const isClientToServer = placedStep.from === `client`;
+          if (activeCast === `broadcast`) {
+            arrowSvg = `
+              <g class="packet-anim">
+                <line x1="${isClientToServer ? 138 : 322}" y1="86" x2="${isClientToServer ? 316 : 144}" y2="86" stroke="${strokeColor}" stroke-width="3" stroke-dasharray="5 3"/>
+                <line x1="230" y1="86" x2="230" y2="152" stroke="${strokeColor}" stroke-width="2.5" stroke-dasharray="5 3"/>
+                <polygon points="${isClientToServer ? `322,86 312,81 312,91` : `138,86 148,81 148,91`}" fill="${strokeColor}"/>
+                <polygon points="230,156 225,146 235,146" fill="${strokeColor}"/>
+                <rect x="145" y="20" width="170" height="28" fill="${fillTint}" stroke="${strokeColor}" stroke-width="1.5"/>
+                <text x="230" y="38" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-surface)">${placedStep.short} · ${castBadgeText}</text>
+              </g>
+            `;
+          } else {
+            arrowSvg = `
+              <g class="packet-anim">
+                <line x1="${isClientToServer ? 138 : 322}" y1="86" x2="${isClientToServer ? 316 : 144}" y2="86" stroke="${strokeColor}" stroke-width="3"/>
+                <polygon points="${isClientToServer ? `322,86 312,81 312,91` : `138,86 148,81 148,91`}" fill="${strokeColor}"/>
+                <rect x="145" y="20" width="170" height="28" fill="${fillTint}" stroke="${strokeColor}" stroke-width="1.5"/>
+                <text x="230" y="38" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-surface)">${placedStep.short} · ${castBadgeText}</text>
+              </g>
+            `;
+          }
+        }
+      } else {
+        /* DHCP DORA */
+        nodesSvg = `
+          <line x1="130" y1="115" x2="225" y2="115" stroke="var(--outline)" stroke-width="2"/>
+          <line x1="225" y1="115" x2="324" y2="55" stroke="var(--outline)" stroke-width="2"/>
+          <line x1="225" y1="115" x2="324" y2="170" stroke="var(--outline)" stroke-width="2"/>
+
+          <rect x="14" y="80" width="116" height="70" fill="var(--surface-container)" stroke="var(--on-surface)" stroke-width="1.5"/>
+          <text x="72" y="102" text-anchor="middle" font-family="var(--font-headline)" font-size="12" font-weight="600" fill="var(--on-surface)">Клиент DHCP</text>
+          <text x="72" y="119" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">0.0.0.0 (порт 68)</text>
+          <text x="72" y="135" text-anchor="middle" font-family="var(--font-label)" font-size="9" fill="var(--on-surface-variant)">ID по MAC</text>
+
+          <rect x="184" y="92" width="82" height="46" fill="var(--surface-container-high)" stroke="var(--outline)" stroke-width="1.5"/>
+          <text x="225" y="113" text-anchor="middle" font-family="var(--font-headline)" font-size="11" font-weight="600" fill="var(--on-surface)">Сеть L2</text>
+          <text x="225" y="128" text-anchor="middle" font-family="var(--font-label)" font-size="9" fill="var(--on-surface-variant)">Broadcast-домен</text>
+
+          <rect x="324" y="22" width="122" height="66" fill="var(--surface-container)" stroke="var(--on-surface)" stroke-width="1.5"/>
+          <text x="385" y="44" text-anchor="middle" font-family="var(--font-headline)" font-size="12" font-weight="600" fill="var(--on-surface)">DHCP-сервер 1</text>
+          <text x="385" y="61" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">192.168.1.2:67</text>
+          <text x="385" y="76" text-anchor="middle" font-family="var(--font-label)" font-size="9" fill="var(--on-surface-variant)">выбранный</text>
+
+          <rect x="324" y="138" width="122" height="66" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="1.5"/>
+          <text x="385" y="160" text-anchor="middle" font-family="var(--font-headline)" font-size="12" font-weight="600" fill="var(--on-surface)">DHCP-сервер 2</text>
+          <text x="385" y="177" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">192.168.1.3:67</text>
+          <text x="385" y="192" text-anchor="middle" font-family="var(--font-label)" font-size="9" fill="var(--on-surface-variant)">резервный</text>
+        `;
+
+        if (placedStep) {
+          const isFromClient = placedStep.from === `client`;
+          if (activeCast === `broadcast`) {
+            if (isFromClient) {
+              arrowSvg = `
+                <g class="packet-anim">
+                  <path d="M130 105 L184 105 M266 102 L320 58 M266 122 L320 164" fill="none" stroke="${strokeColor}" stroke-width="3" stroke-dasharray="5 3"/>
+                  <polygon points="324,55 314,56 319,65" fill="${strokeColor}"/>
+                  <polygon points="324,167 314,166 319,157" fill="${strokeColor}"/>
+                  <rect x="135" y="12" width="180" height="26" fill="${fillTint}" stroke="${strokeColor}" stroke-width="1.5"/>
+                  <text x="225" y="29" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--on-surface)">${placedStep.short} · ${castBadgeText}</text>
+                </g>
+              `;
+            } else {
+              arrowSvg = `
+                <g class="packet-anim">
+                  <path d="M324 58 L266 105 M184 120 L134 120 M266 122 L320 164" fill="none" stroke="${strokeColor}" stroke-width="3" stroke-dasharray="5 3"/>
+                  <polygon points="130,120 140,115 140,125" fill="${strokeColor}"/>
+                  <rect x="135" y="12" width="180" height="26" fill="${fillTint}" stroke="${strokeColor}" stroke-width="1.5"/>
+                  <text x="225" y="29" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--on-surface)">${placedStep.short} · ${castBadgeText}</text>
+                </g>
+              `;
+            }
+          } else {
+            arrowSvg = isFromClient ? `
+              <g class="packet-anim">
+                <path d="M130 108 L184 108 M266 102 L320 58" fill="none" stroke="${strokeColor}" stroke-width="3"/>
+                <polygon points="324,55 314,56 319,65" fill="${strokeColor}"/>
+                <rect x="135" y="12" width="180" height="26" fill="${fillTint}" stroke="${strokeColor}" stroke-width="1.5"/>
+                <text x="225" y="29" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--on-surface)">${placedStep.short} · ${castBadgeText}</text>
+              </g>
+            ` : `
+              <g class="packet-anim">
+                <path d="M324 58 L266 105 M184 120 L134 120" fill="none" stroke="${strokeColor}" stroke-width="3"/>
+                <polygon points="130,120 140,115 140,125" fill="${strokeColor}"/>
+                <rect x="135" y="12" width="180" height="26" fill="${fillTint}" stroke="${strokeColor}" stroke-width="1.5"/>
+                <text x="225" y="29" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--on-surface)">${placedStep.short} · ${castBadgeText}</text>
+              </g>
+            `;
+          }
+        }
+      }
+
+      if (!placedStep) {
+        arrowSvg = `
+          <rect x="115" y="14" width="230" height="26" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"/>
+          <text x="230" y="31" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">ШАГ НЕ ЗАПОЛНЕН — ВЫБЕРИТЕ СООБЩЕНИЕ</text>
+        `;
+      }
+
+      svg.innerHTML = nodesSvg + arrowSvg;
+    }
+
+    function renderInspector(sc, idx, placedStep, activeCast, isChecked) {
+      const tagEl = document.getElementById(`inspector-cast-tag`);
+      const kvEl = document.getElementById(`inspector-kv`);
+      if (!tagEl || !kvEl) return;
+
+      if (!placedStep) {
+        tagEl.textContent = `ПУСТОЙ СЛОТ ${idx + 1}`;
+        kvEl.innerHTML = `
+          <div class="kv-row">
+            <span class="kv-key">Состояние</span>
+            <span class="kv-val">Слот ${idx + 1} пока пуст. Поместите карточку из пула, чтобы проинспектировать кадр.</span>
+          </div>
+        `;
+        return;
+      }
+
+      const castLabel = activeCast === `broadcast`
+        ? `BROADCAST (ШИРОКОВЕЩАТЕЛЬНАЯ)`
+        : (activeCast === `unicast` ? `UNICAST (ОДНОАДРЕСНАЯ)` : `ТИП РАССЫЛКИ НЕ ВЫБРАН`);
+      tagEl.textContent = castLabel;
+
+      const selectedDestination = activeCast
+        ? (activeCast === `broadcast` ? `Широковещательная доставка всем узлам сегмента` : `Адресная доставка конкретному получателю`)
+        : `Укажите Unicast или Broadcast в слоте ${idx + 1}`;
+
+      kvEl.innerHTML = `
+        <div class="kv-row">
+          <span class="kv-key">Сообщение</span>
+          <span class="kv-val">${placedStep.title}</span>
+        </div>
+        <div class="kv-row">
+          <span class="kv-key">Отправитель</span>
+          <span class="kv-val">${placedStep.headers.src}</span>
+        </div>
+        <div class="kv-row">
+          <span class="kv-key">Назначение</span>
+          <span class="kv-val">${isChecked ? placedStep.headers.dst : selectedDestination}</span>
+        </div>
+        <div class="kv-row">
+          <span class="kv-key">Заголовок</span>
+          <span class="kv-val">${placedStep.headers.proto}</span>
+        </div>
+        <div class="kv-row">
+          <span class="kv-key">Примечание</span>
+          <span class="kv-val">${placedStep.headers.note}</span>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      if (!appState || !appState.scenarios || !appState.scenarios[appState.activeScenario]) {
+        appState = ensureStateIntegrity(null);
+      }
+      renderMetricsAndTabs();
+      renderPool();
+      renderSlots();
+      renderFeedbackBanner();
+      renderVisualizer();
+    }
+
+    async function initApp() {
+      renderAll();
+      let loaded = null;
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          loaded = await window.notebookAppApi.getAppState();
+        } catch (err) {
+          loaded = null;
+        }
+      }
+      if (loaded && !userInteracted) {
+        appState = ensureStateIntegrity(loaded);
+        renderAll();
+      }
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    if (document.readyState === `loading`) {
+      document.addEventListener(`DOMContentLoaded`, initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>

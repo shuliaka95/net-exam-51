@@ -1,0 +1,2829 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="carbon">
+  <title>Тренажёр коммутации L2 и VLAN (IEEE 802.1Q)</title>
+  
+  
+  
+  <script src="icons.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0353e9;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Semantic state fills */
+      --positive: #198038;
+      --positive-bg: #defbe6;
+      --warning: #8a6300;
+      --warning-bg: #fcf4d6;
+      --error-bg: #fff1f1;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* VLAN light container fills */
+      --vlan-10-bg: #d0e2ff;
+      --vlan-20-bg: #e8daff;
+      --vlan-30-bg: #d9fbfb;
+      --vlan-1-bg: #e0e0e0;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+
+      /* Focus ring */
+      --focus: var(--primary);
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1280px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Typography */
+    .headline-display {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.18;
+      letter-spacing: 0;
+      margin: 0;
+    }
+    .headline-display strong { font-weight: 600; }
+
+    .section-heading {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      line-height: 1.25;
+      margin: 0;
+    }
+
+    .sub-heading {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0;
+    }
+
+    .mono-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      letter-spacing: 0;
+      margin: 0;
+    }
+    .mono-code {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .helper-text {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Header & KPI strip */
+    .app-header {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: end;
+    }
+
+    .header-copy {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .header-lead {
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+      margin: 0;
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .kpi-tile.is-indicated {
+      border-bottom: var(--indicator);
+    }
+    .kpi-value {
+      font-family: var(--font-label);
+      font-size: 1.75rem;
+      font-weight: 300;
+      line-height: 1.1;
+      color: var(--on-surface);
+    }
+
+    /* Top mode bar */
+    .mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+    }
+
+    .tab-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      border-bottom: var(--indicator);
+      color: var(--on-surface);
+      font-weight: 600;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-xs);
+    }
+
+    /* Buttons (Carbon square) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-weight: 400;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-container);
+    }
+    .btn-danger-ghost {
+      background: transparent;
+      color: var(--error);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .btn-danger-ghost:hover:not(:disabled) {
+      background: var(--error-bg);
+    }
+    .btn-compact {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+    }
+
+    /* Main simulator workspace (asymmetric 7/5 split) */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer-nested {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+    }
+
+    .panel-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Controls / segmented selectors */
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: end;
+      justify-content: space-between;
+    }
+
+    .segmented-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    .seg-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      cursor: pointer;
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .seg-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .seg-btn.is-selected {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* Step navigator */
+    .step-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .step-pill {
+      min-height: 44px;
+      min-width: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      cursor: pointer;
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .step-pill:hover {
+      background: var(--surface-container-high);
+    }
+    .step-pill.is-current {
+      border-color: var(--primary);
+      border-bottom: 3px solid var(--primary);
+      font-weight: 600;
+    }
+    .step-pill.is-done {
+      background: var(--positive-bg);
+      border-color: var(--positive);
+      color: var(--on-surface);
+    }
+
+    /* SVG Topology Stage */
+    .topology-stage {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-sm);
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .topology-svg {
+      width: 100%;
+      height: auto;
+      min-height: 320px;
+      display: block;
+    }
+
+    /* SVG semantic styles (no inline hex) */
+    .svg-link {
+      stroke: var(--outline);
+      stroke-width: 2;
+      fill: none;
+      transition: stroke var(--dur-short) var(--ease-out), stroke-width var(--dur-short) var(--ease-out);
+    }
+    .svg-link-trunk {
+      stroke: var(--data-2);
+      stroke-width: 3;
+      stroke-dasharray: 6 3;
+      fill: none;
+    }
+    .svg-link-active {
+      stroke: var(--primary);
+      stroke-width: 3.5;
+    }
+    .svg-link-flood {
+      stroke: var(--data-2);
+      stroke-width: 3;
+    }
+    .svg-link-filter {
+      stroke: var(--error);
+      stroke-width: 3;
+      stroke-dasharray: 4 4;
+    }
+    .svg-switch-box {
+      fill: var(--surface-container);
+      stroke: var(--on-surface);
+      stroke-width: 1.5;
+    }
+    .svg-switch-box.is-target {
+      fill: var(--primary-container);
+      stroke: var(--primary);
+      stroke-width: 2.5;
+    }
+    .svg-pc-box {
+      fill: var(--background);
+      stroke: var(--on-surface);
+      stroke-width: 1.5;
+    }
+    .svg-pc-box.is-src {
+      fill: var(--primary-container);
+      stroke: var(--primary);
+      stroke-width: 2;
+    }
+    .svg-pc-box.is-dst {
+      fill: var(--warning-bg);
+      stroke: var(--warning);
+      stroke-width: 2;
+    }
+    .svg-pc-box.is-reached {
+      fill: var(--positive-bg);
+      stroke: var(--positive);
+      stroke-width: 2.5;
+    }
+    .svg-pc-box.is-missed {
+      fill: var(--error-bg);
+      stroke: var(--error);
+      stroke-width: 2;
+    }
+    .svg-hub-box {
+      fill: var(--surface-container-high);
+      stroke: var(--on-surface-variant);
+      stroke-width: 1.5;
+      stroke-dasharray: 4 2;
+    }
+    .svg-port-badge {
+      fill: var(--surface-container-low);
+      stroke: var(--outline);
+      stroke-width: 1;
+    }
+    .svg-text-title {
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      fill: var(--on-surface);
+    }
+    .svg-text-mono {
+      font-family: var(--font-label);
+      font-size: 11px;
+      fill: var(--on-surface-variant);
+    }
+    .svg-text-port {
+      font-family: var(--font-label);
+      font-size: 10px;
+      font-weight: 600;
+      fill: var(--on-surface);
+    }
+    .svg-vlan-dot-1 { fill: var(--secondary); }
+    .svg-vlan-dot-10 { fill: var(--data-1); }
+    .svg-vlan-dot-20 { fill: var(--data-2); }
+    .svg-vlan-dot-30 { fill: var(--data-3); }
+
+    .svg-packet-dot {
+      fill: var(--primary);
+      stroke: var(--background);
+      stroke-width: 2;
+    }
+
+    /* Frame inspector */
+    .frame-banner {
+      background: var(--background);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-md);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: var(--space-md);
+    }
+    .frame-field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .frame-val {
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      flex-wrap: wrap;
+    }
+
+    .copy-chip {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      padding: 2px var(--space-xs);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      cursor: pointer;
+      min-height: 28px;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .copy-chip:hover {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--background);
+      border: var(--rule);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    th {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      white-space: nowrap;
+    }
+    td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: middle;
+    }
+    tbody tr:nth-child(even) {
+      background: var(--surface-container-low);
+    }
+    tbody tr.is-new-row {
+      background: var(--primary-container);
+    }
+
+    /* Form inputs (Carbon underline style) */
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+    }
+    .carbon-input, .carbon-select {
+      height: 44px;
+      background: var(--surface-container-low);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: 0;
+      padding: 0 var(--space-md);
+      color: var(--on-surface);
+      width: 100%;
+    }
+    .carbon-select {
+      padding-right: var(--space-xl);
+    }
+    .carbon-input.is-mono {
+      font-family: var(--font-label);
+    }
+    .carbon-input.is-error, .carbon-select.is-error {
+      border-bottom: 2px solid var(--error);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+
+    /* Action choice cards */
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .action-card {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-md);
+      min-height: 88px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .action-card:hover {
+      background: var(--surface-container-high);
+    }
+    .action-card.is-selected {
+      background: var(--primary-container);
+      border: 2px solid var(--primary);
+    }
+    .action-title {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+    .action-desc {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Notifications (Carbon 3px left bar) */
+    .notice {
+      background: var(--surface-container);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-md);
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+    }
+    .notice.is-success {
+      background: var(--positive-bg);
+      border-left-color: var(--positive);
+    }
+    .notice.is-error {
+      background: var(--error-bg);
+      border-left-color: var(--error);
+    }
+    .notice.is-warning {
+      background: var(--warning-bg);
+      border-left-color: var(--warning);
+    }
+
+    /* Tags (only element using --rounded-full per Carbon) */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .tag-vlan-1 { background: var(--vlan-1-bg); color: var(--on-surface); }
+    .tag-vlan-10 { background: var(--vlan-10-bg); color: var(--on-primary-container); }
+    .tag-vlan-20 { background: var(--vlan-20-bg); color: var(--on-surface); }
+    .tag-vlan-30 { background: var(--vlan-30-bg); color: var(--on-surface); }
+    .tag-trunk { background: var(--on-surface); color: var(--background); }
+
+    /* Broadcast target selector */
+    .pc-check-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: var(--space-sm);
+    }
+    .pc-check-label {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      min-height: 48px;
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      cursor: pointer;
+    }
+    .pc-check-label:hover {
+      background: var(--surface-container-high);
+    }
+    .pc-check-label.is-checked {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    .pc-check-label.is-source-disabled {
+      background: var(--surface-container-high);
+      color: var(--on-surface-variant);
+      cursor: not-allowed;
+    }
+
+    /* CLI preview block */
+    .cli-box {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      color: var(--on-surface);
+    }
+
+    /* Theory reference section */
+    .theory-section {
+      border-top: var(--rule);
+      padding-top: var(--space-xl);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .theory-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .theory-card {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .theory-card ul {
+      margin: 0;
+      padding-left: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .app-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+      padding-bottom: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      color: var(--on-surface-variant);
+      font-size: 0.8125rem;
+    }
+
+    .panel-container {
+      container-type: inline-size;
+    }
+    @container (max-width: 480px) {
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+      .action-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 960px) {
+      .app-header {
+        grid-template-columns: 1fr;
+      }
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-md);
+      }
+      .kpi-strip {
+        grid-template-columns: 1fr;
+      }
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+      .action-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+<script>window.notebookAppApi={getAppState:()=>JSON.parse(localStorage.getItem('lab2')),setAppState:v=>localStorage.setItem('lab2',JSON.stringify(v))}</script><link rel="stylesheet" href="lab.css"></head>
+<body>
+  <div class="page-grid">
+    <header class="app-header">
+      <div class="header-copy">
+        <p class="mono-label">КАНАЛЬНЫЙ УРОВЕНЬ OSI · ETHERNET И IEEE 802.1Q</p>
+        <h1 class="headline-display">Тренажёр <strong>коммутации и VLAN</strong></h1>
+        <p class="header-lead">
+          Вписывайте MAC-адреса отправителей в таблицу коммутации, выбирайте решение
+          <code>filter</code>, <code>forward</code> или <code>flood</code>, настраивайте порты
+          <code>access</code> / <code>trunk</code> и проверяйте границы широковещательных доменов.
+        </p>
+      </div>
+      <div class="kpi-strip" aria-label="Сводка прогресса">
+        <div class="kpi-tile is-indicated">
+          <span class="mono-label">ВЫПОЛНЕНО ЗАДАНИЙ</span>
+          <span class="kpi-value" id="kpi-solved">0 / 14</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="mono-label">ВЕРНО С 1-Й ПОПЫТКИ</span>
+          <span class="kpi-value" id="kpi-accuracy">—</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="mono-label">АКТИВНЫЙ РЕЖИМ</span>
+          <span class="kpi-value" id="kpi-mode-label">L2 CAM</span>
+        </div>
+      </div>
+    </header>
+
+    <nav class="mode-bar" aria-label="Режимы тренажёра">
+      <div class="tab-row" role="tablist">
+        <button type="button" class="tab-btn is-active" id="tab-switching" role="tab" aria-selected="true" onclick="setMode('switching')">
+          <i data-lucide="network" aria-hidden="true"></i>
+          <span>1. Таблица коммутации и кадры</span>
+        </button>
+        <button type="button" class="tab-btn" id="tab-vlan" role="tab" aria-selected="false" onclick="setMode('vlan')">
+          <i data-lucide="layers" aria-hidden="true"></i>
+          <span>2. VLAN: access, trunk и Broadcast</span>
+        </button>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn btn-danger-ghost btn-compact" id="btn-reset-all" onclick="handleResetAll(this)">
+          <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+          <span>Сбросить прогресс</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- =========================================================
+         MODE 1: SWITCHING & MAC LEARNING
+         ========================================================= -->
+    <main id="mode-switching" class="workspace-grid">
+      <!-- Left: Topology + Frame + Tables -->
+      <section class="panel-stack">
+        <div class="layer">
+          <div class="toolbar-row">
+            <div>
+              <p class="mono-label">ТОПОЛОГИЯ СЕТИ</p>
+              <div class="segmented-group" style="margin-top: var(--space-xs);">
+                <button type="button" class="seg-btn is-selected" id="topo-single" onclick="setTopology('single')">1 коммутатор (SW1)</button>
+                <button type="button" class="seg-btn" id="topo-dual" onclick="setTopology('dual')">2 коммутатора (SW1 + SW2)</button>
+              </div>
+            </div>
+            <div>
+              <p class="mono-label">СЦЕНАРИИ</p>
+              <div class="step-strip" id="switching-steps" style="margin-top: var(--space-xs);"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="layer">
+          <div class="section-head">
+            <div>
+              <h2 class="sub-heading" id="sw-scenario-title">Шаг 1: Первый кадр при пустой таблице</h2>
+              <p class="helper-text" id="sw-scenario-subtitle">Изучите входящий кадр и определите поведение коммутатора.</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-compact" id="btn-toggle-custom-frame" onclick="toggleCustomFramePanel()">
+              <i data-lucide="send" aria-hidden="true"></i>
+              <span>Свой кадр</span>
+            </button>
+          </div>
+
+          <div id="custom-frame-panel" class="layer-nested hidden" style="margin-top: var(--space-md);">
+            <div class="toolbar-row">
+              <div class="field-group" style="flex: 1 1 140px;">
+                <label class="field-label" for="custom-src">Отправитель (Src)</label>
+                <select class="carbon-select" id="custom-src"></select>
+              </div>
+              <div class="field-group" style="flex: 1 1 160px;">
+                <label class="field-label" for="custom-dst">Получатель (Dst)</label>
+                <select class="carbon-select" id="custom-dst"></select>
+              </div>
+              <button type="button" class="btn btn-primary btn-compact" onclick="launchCustomFrame()">Отправить кадр</button>
+              <button type="button" class="btn btn-ghost btn-compact" onclick="clearCustomTables()">Очистить таблицы</button>
+            </div>
+          </div>
+
+          <div class="frame-banner" style="margin-top: var(--space-md);" aria-live="polite">
+            <div class="frame-field">
+              <span class="mono-label">АКТИВНЫЙ КОММУТАТОР</span>
+              <span class="frame-val" id="frame-active-sw">SW1</span>
+            </div>
+            <div class="frame-field">
+              <span class="mono-label">ВХОДЯЩИЙ ПОРТ</span>
+              <span class="frame-val" id="frame-in-port">Fa0/1</span>
+            </div>
+            <div class="frame-field">
+              <span class="mono-label">SRC MAC (ОТПРАВИТЕЛЬ)</span>
+              <span class="frame-val">
+                <span id="frame-src-mac">00:11:22:00:00:01</span>
+                <button type="button" class="copy-chip" onclick="copyMacToInput('src')" title="Подставить Src MAC в поле ввода">Вставить</button>
+              </span>
+            </div>
+            <div class="frame-field">
+              <span class="mono-label">DST MAC (ПОЛУЧАТЕЛЬ)</span>
+              <span class="frame-val">
+                <span id="frame-dst-mac">00:11:22:00:00:03</span>
+                <button type="button" class="copy-chip" onclick="copyMacToInput('dst')" title="Подставить Dst MAC в поле ввода">Вставить</button>
+              </span>
+            </div>
+          </div>
+
+          <div class="topology-stage" style="margin-top: var(--space-md);">
+            <svg id="svg-switching" class="topology-svg" viewBox="0 0 760 360" role="img" aria-label="Схема коммутации Ethernet"></svg>
+            <div class="helper-text" id="svg-switching-legend">
+              Синяя рамка — отправитель кадра, жёлтая — адресат (если известен), выделенный блок коммутатора — устройство, принимающее решение на этом шаге.
+            </div>
+          </div>
+        </div>
+
+        <!-- MAC Tables -->
+        <div class="layer">
+          <div class="section-head">
+            <h2 class="sub-heading">Таблицы коммутации (CAM)</h2>
+            <span class="mono-label" id="cam-status-note">Соответствие MAC-адресов портам</span>
+          </div>
+          <div id="mac-tables-container" style="margin-top: var(--space-md); display: grid; gap: var(--space-md);"></div>
+        </div>
+      </section>
+
+      <!-- Right: Student Workbench -->
+      <aside class="panel-stack panel-container">
+        <div class="layer">
+          <div class="section-head">
+            <h2 class="sub-heading">Этап 1. Самообучение коммутатора</h2>
+            <span class="tag tag-vlan-10" id="learn-badge">Заполните запись</span>
+          </div>
+          <p class="helper-text" style="margin-top: var(--space-sm);" id="learn-instruction">
+            При получении кадра коммутатор анализирует заголовок Ethernet и связывает адрес источника с портом входа. Впишите нужный MAC-адрес в таблицу активного коммутатора.
+          </p>
+
+          <div id="learn-form-block" style="margin-top: var(--space-md); display: flex; flex-direction: column; gap: var(--space-md);">
+            <div class="form-row">
+              <div class="field-group">
+                <label class="field-label" for="input-mac">MAC-адрес для записи в таблицу</label>
+                <input type="text" class="carbon-input is-mono" id="input-mac" placeholder="00:11:22:00:00:01" autocomplete="off">
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="select-learn-port">Порт</label>
+                <select class="carbon-select is-mono" id="select-learn-port"></select>
+              </div>
+              <button type="button" class="btn btn-secondary" id="btn-add-mac" onclick="handleAddMacEntry()">Вписать</button>
+            </div>
+            <div class="notice hidden" id="learn-feedback"></div>
+          </div>
+        </div>
+
+        <div class="layer">
+          <div class="section-head">
+            <h2 class="sub-heading">Этап 2. Решение по пересылке кадра</h2>
+          </div>
+          <p class="helper-text" style="margin-top: var(--space-sm);">
+            Сверьте <code>Dst MAC</code> с таблицей коммутации активного коммутатора и выберите одно из трёх действий:
+          </p>
+
+          <div class="action-grid" style="margin-top: var(--space-md);" role="radiogroup" aria-label="Действие коммутатора">
+            <button type="button" class="action-card" id="act-filter" onclick="selectAction('filter')">
+              <span class="action-title">Filter</span>
+              <span class="action-desc">Отбросить кадр: адресат на том же порту входа</span>
+            </button>
+            <button type="button" class="action-card" id="act-forward" onclick="selectAction('forward')">
+              <span class="action-title">Forward</span>
+              <span class="action-desc">Переслать строго в один известный порт</span>
+            </button>
+            <button type="button" class="action-card" id="act-flood" onclick="selectAction('flood')">
+              <span class="action-title">Flood</span>
+              <span class="action-desc">Разослать на все порты, кроме входящего</span>
+            </button>
+          </div>
+
+          <div id="forward-port-wrap" class="field-group hidden" style="margin-top: var(--space-md);">
+            <label class="field-label" for="select-forward-port">Целевой порт для Forward</label>
+            <select class="carbon-select is-mono" id="select-forward-port"></select>
+          </div>
+
+          <div style="margin-top: var(--space-lg); display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center;">
+            <button type="button" class="btn btn-primary" id="btn-check-switching" onclick="checkSwitchingStep()">
+              <span>Проверить и передать кадр</span>
+              <i data-lucide="arrow-right" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="btn btn-secondary hidden" id="btn-next-switching" onclick="advanceSwitchingStep()">
+              <span>Следующий шаг</span>
+            </button>
+          </div>
+
+          <div class="notice hidden" id="switching-feedback" style="margin-top: var(--space-md);" aria-live="polite"></div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- =========================================================
+         MODE 2: VLAN (ACCESS / TRUNK & BROADCAST)
+         ========================================================= -->
+    <main id="mode-vlan" class="workspace-grid hidden">
+      <section class="panel-stack">
+        <div class="layer">
+          <div class="toolbar-row">
+            <div>
+              <p class="mono-label">УЧЕБНЫЕ СЦЕНАРИИ VLAN</p>
+              <div class="step-strip" id="vlan-task-strip" style="margin-top: var(--space-xs);"></div>
+            </div>
+            <div>
+              <span class="tag tag-vlan-10">VLAN 10 · Офис</span>
+              <span class="tag tag-vlan-20">VLAN 20 · Серверы</span>
+              <span class="tag tag-vlan-30">VLAN 30 · Гости</span>
+              <span class="tag tag-vlan-1">VLAN 1 · Default</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="layer">
+          <div class="section-head">
+            <div>
+              <h2 class="sub-heading" id="vlan-task-title">Задание 1: Разделение отделов и транк 802.1Q</h2>
+              <p class="helper-text" id="vlan-task-desc">Настройте порты access и trunk по условию и предскажите охват широковещания.</p>
+            </div>
+          </div>
+
+          <div class="topology-stage" style="margin-top: var(--space-md);">
+            <svg id="svg-vlan" class="topology-svg" viewBox="0 0 760 380" role="img" aria-label="Схема сети с виртуальными локальными сетями VLAN"></svg>
+            <div class="helper-text" id="svg-vlan-legend">
+              Сплошные линии — порты <code>access</code>, штриховая линия <code>Fa0/24 ↔ Fa0/24</code> — транковый канал (IEEE 802.1Q) при включении режима <code>trunk</code>.
+            </div>
+          </div>
+        </div>
+
+        <!-- Port configuration table -->
+        <div class="layer">
+          <div class="section-head">
+            <div>
+              <h2 class="sub-heading">Конфигурация портов SW1 и SW2</h2>
+              <p class="helper-text" id="vlan-ports-lock-note">Нажмите на режим порта, чтобы переключить access или trunk.</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-compact" onclick="resetVlanTaskConfig()">Сбросить порты задания</button>
+          </div>
+          <div class="table-wrap" style="margin-top: var(--space-md);">
+            <table>
+              <thead>
+                <tr>
+                  <th>КОММУТАТОР / ПОРТ</th>
+                  <th>ПОДКЛЮЧЕНИЕ</th>
+                  <th>РЕЖИМ ПОРТА</th>
+                  <th>VLAN / ALLOWED VLAN</th>
+                </tr>
+              </thead>
+              <tbody id="vlan-ports-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel-stack panel-container">
+        <div class="layer">
+          <div class="section-head">
+            <h2 class="sub-heading">Проверка широковещательного кадра</h2>
+          </div>
+
+          <div class="field-group" style="margin-top: var(--space-md);">
+            <label class="field-label" for="select-bcast-src">Компьютер, отправляющий Broadcast (FF:FF:FF:FF:FF:FF)</label>
+            <select class="carbon-select" id="select-bcast-src" onchange="onBroadcastSourceChange()"></select>
+          </div>
+
+          <div style="margin-top: var(--space-md);">
+            <p class="field-label" style="margin-bottom: var(--space-sm);">
+              Отметьте все компьютеры, до которых дойдёт широковещательный кадр:
+            </p>
+            <div class="pc-check-grid" id="bcast-target-grid"></div>
+          </div>
+
+          <div style="margin-top: var(--space-lg); display: flex; flex-wrap: wrap; gap: var(--space-sm);">
+            <button type="button" class="btn btn-primary" onclick="checkVlanBroadcast()">
+              <span>Проверить и запустить Broadcast</span>
+              <i data-lucide="radio" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <div class="notice hidden" id="vlan-feedback" style="margin-top: var(--space-md);" aria-live="polite"></div>
+        </div>
+
+        <div class="layer">
+          <div class="section-head">
+            <h2 class="sub-heading">Эквивалент команд Cisco IOS</h2>
+            <span class="mono-label">SW1 &amp; SW2</span>
+          </div>
+          <p class="helper-text" style="margin-top: var(--space-xs);">
+            Автоматически формируется по текущей таблице портов:
+          </p>
+          <div class="cli-box" id="vlan-cli-preview" style="margin-top: var(--space-sm);"></div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- =========================================================
+         INLINE REFERENCE THEORY (GROUNDED IN COURSE MATERIALS)
+         ========================================================= -->
+    <section class="theory-section" aria-labelledby="theory-heading">
+      <div>
+        <p class="mono-label">СПРАВОЧНИК ПО МАТЕРИАЛАМ КУРСА</p>
+        <h2 class="section-heading" id="theory-heading">Как работает коммутатор и протокол IEEE 802.1Q</h2>
+      </div>
+      <div class="theory-grid">
+        <article class="theory-card">
+          <h3 class="sub-heading">Самообучение и таблица коммутации</h3>
+          <ul>
+            <li>При включении таблица коммутации пуста — коммутатор запоминает только <strong>MAC-адрес отправителя</strong> (<code>Src MAC</code>) и порт, на который пришёл кадр.</li>
+            <li><strong>Flood</strong> — лавинная рассылка на все порты, кроме входящего, если <code>Dst MAC</code> неизвестен в таблице или является широковещательным (<code>FF:FF:FF:FF:FF:FF</code>).</li>
+            <li><strong>Forward</strong> — точечная пересылка только в один порт, указанный в таблице для <code>Dst MAC</code>.</li>
+            <li><strong>Filter</strong> — отбрасывание кадра, если <code>Dst MAC</code> находится в том же сегменте (на том же порту), откуда пришёл кадр.</li>
+          </ul>
+        </article>
+        <article class="theory-card">
+          <h3 class="sub-heading">Порты Access и Trunk (VLAN)</h3>
+          <ul>
+            <li><strong>VLAN</strong> создаёт отдельный логический широковещательный домен на 2-м уровне OSI — кадры не выходят за пределы своего VLAN без маршрутизатора.</li>
+            <li><strong>Access-порт</strong> принадлежит только одной сети VLAN (<code>switchport mode access</code>) и передаёт кадры конечным узлам без тега.</li>
+            <li><strong>Trunk-порт</strong> соединяет коммутаторы (<code>switchport mode trunk</code>) и переносит трафик сразу нескольких VLAN.</li>
+          </ul>
+        </article>
+        <article class="theory-card">
+          <h3 class="sub-heading">Тегирование кадров IEEE 802.1Q</h3>
+          <ul>
+            <li>В заголовок Ethernet вставляется 4-байтный тег <strong>802.1Q</strong> (<code>TPID 0x8100</code> и 12-битный <code>VID</code>, позволяющий задать до 4096 VLAN), после чего пересчитывается контрольная сумма <code>FCS</code>.</li>
+            <li>Список <code>allowed vlan</code> ограничивает, какие VLAN разрешено передавать через транковый канал.</li>
+            <li>Кадры <code>native VLAN</code> (по умолчанию VLAN 1) передаются по транку без тега.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <span>Учебный тренажёр по сетевым технологиям (Ethernet, MAC-адресация, VLAN IEEE 802.1Q)</span>
+      <span>Состояние сохраняется автоматически в рабочей сессии</span>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    /* ============================================================
+       DOMAIN DATA (Backtick template literals for all text)
+       ============================================================ */
+    const PC_INFO = {
+      PC1: { id: `PC1`, mac: `00:11:22:00:00:01`, shortMac: `00:01` },
+      PC2: { id: `PC2`, mac: `00:11:22:00:00:02`, shortMac: `00:02` },
+      PC3: { id: `PC3`, mac: `00:11:22:00:00:03`, shortMac: `00:03` },
+      PC4: { id: `PC4`, mac: `00:11:22:00:00:04`, shortMac: `00:04` },
+      PC5: { id: `PC5`, mac: `00:11:22:00:00:05`, shortMac: `00:05` },
+      PC6: { id: `PC6`, mac: `00:11:22:00:00:06`, shortMac: `00:06` }
+    };
+    const BROADCAST_MAC = `FF:FF:FF:FF:FF:FF`;
+
+    const TOPOLOGIES = {
+      single: {
+        switches: [`SW1`],
+        ports: {
+          SW1: [`Fa0/1`, `Fa0/2`, `Fa0/3`, `Fa0/4`]
+        },
+        links: {
+          SW1: { 'Fa0/1': `PC1`, 'Fa0/2': `PC2`, 'Fa0/3': `PC3`, 'Fa0/4': `PC4` }
+        }
+      },
+      dual: {
+        switches: [`SW1`, `SW2`],
+        ports: {
+          SW1: [`Fa0/1`, `Fa0/2`, `Fa0/24`],
+          SW2: [`Fa0/1`, `Fa0/2`, `Fa0/24`]
+        },
+        links: {
+          SW1: { 'Fa0/1': `PC1`, 'Fa0/2': `PC2`, 'Fa0/24': `SW2 (Fa0/24)` },
+          SW2: { 'Fa0/1': `PC3`, 'Fa0/2': `PC4`, 'Fa0/24': `SW1 (Fa0/24)` }
+        }
+      }
+    };
+
+    const SWITCHING_SCENARIOS = {
+      single: [
+        {
+          id: `s1`,
+          title: `Шаг 1: Первый кадр при пустой таблице (PC1 → PC3)`,
+          subtitle: `Таблица коммутации пуста. Запишите MAC отправителя и выберите действие.`,
+          src: `PC1`,
+          dst: `PC3`,
+          hubOnFa02: false
+        },
+        {
+          id: `s2`,
+          title: `Шаг 2: Ответный кадр (PC3 → PC1)`,
+          subtitle: `PC3 отвечает PC1. Проверьте, известен ли уже адресат в таблице SW1.`,
+          src: `PC3`,
+          dst: `PC1`,
+          hubOnFa02: false
+        },
+        {
+          id: `s3`,
+          title: `Шаг 3: Передача от нового узла (PC2 → PC3)`,
+          subtitle: `PC2 ещё не отправлял кадров, но адрес PC3 уже есть в таблице.`,
+          src: `PC2`,
+          dst: `PC3`,
+          hubOnFa02: false
+        },
+        {
+          id: `s4`,
+          title: `Шаг 4: Широковещательный кадр (PC4 → Broadcast)`,
+          subtitle: `Назначение FF:FF:FF:FF:FF:FF (например, ARP-запрос). Как поступит коммутатор?`,
+          src: `PC4`,
+          dst: `BROADCAST`,
+          hubOnFa02: false
+        },
+        {
+          id: `s5`,
+          title: `Шаг 5: Общий сегмент через концентратор (PC5 → PC1)`,
+          subtitle: `На порт Fa0/2 подключён Hub с PC2 и PC5. Изучите MAC-адрес нового узла PC5.`,
+          src: `PC5`,
+          dst: `PC1`,
+          hubOnFa02: true
+        },
+        {
+          id: `s6`,
+          title: `Шаг 6: Внутренний трафик сегмента (PC2 → PC5)`,
+          subtitle: `Оба узла сидят за одним портом Fa0/2. Не позволяйте кадру уйти лишним узлам.`,
+          src: `PC2`,
+          dst: `PC5`,
+          hubOnFa02: true
+        }
+      ],
+      dual: [
+        {
+          id: `d1`,
+          title: `Шаг 1: Первый кадр между двумя коммутаторами (PC1 → PC3)`,
+          subtitle: `Оба коммутатора пусты. Проследите путь кадра через SW1 и SW2.`,
+          src: `PC1`,
+          dst: `PC3`
+        },
+        {
+          id: `d2`,
+          title: `Шаг 2: Ответный кадр через межлинейный порт (PC3 → PC1)`,
+          subtitle: `SW2 и SW1 уже знают, с какой стороны находится PC1.`,
+          src: `PC3`,
+          dst: `PC1`
+        },
+        {
+          id: `d3`,
+          title: `Шаг 3: Кадр от PC2 к PC3`,
+          subtitle: `SW1 уже знает PC3, но знает ли SW2, где находится PC2?`,
+          src: `PC2`,
+          dst: `PC3`
+        },
+        {
+          id: `d4`,
+          title: `Шаг 4: Локальный кадр внутри SW1 (PC1 → PC2)`,
+          subtitle: `Оба компьютера подключены к SW1. Дойдёт ли кадр до SW2?`,
+          src: `PC1`,
+          dst: `PC2`
+        },
+        {
+          id: `d5`,
+          title: `Шаг 5: Широковещание через два коммутатора (PC4 → Broadcast)`,
+          subtitle: `Проведите широковещательный кадр через SW2 и SW1.`,
+          src: `PC4`,
+          dst: `BROADCAST`
+        }
+      ]
+    };
+
+    const VLAN_TASKS = [
+      {
+        id: `v1`,
+        shortLabel: `Задание 1`,
+        title: `Задание 1: Разделение отделов (VLAN 10 и 20) + Trunk`,
+        desc: `Настройте порты: PC1, PC3, PC4, PC6 → access VLAN 10; PC2, PC5 → access VLAN 20; межлинейные порты SW1:Fa0/24 и SW2:Fa0/24 → trunk (разрешены VLAN 10 и 20). Затем укажите, кто получит Broadcast от PC1.`,
+        defaultSrc: `PC1`,
+        lockedPorts: false,
+        initialConfig: {
+          SW1: {
+            'Fa0/1': { mode: `access`, accessVlan: 1, allowedVlans: [1, 10, 20], nativeVlan: 1 },
+            'Fa0/2': { mode: `access`, accessVlan: 1, allowedVlans: [1, 10, 20], nativeVlan: 1 },
+            'Fa0/3': { mode: `access`, accessVlan: 1, allowedVlans: [1, 10, 20], nativeVlan: 1 },
+            'Fa0/24': { mode: `access`, accessVlan: 1, allowedVlans: [10, 20], nativeVlan: 1 }
+          },
+          SW2: {
+            'Fa0/1': { mode: `access`, accessVlan: 1, allowedVlans: [1, 10, 20], nativeVlan: 1 },
+            'Fa0/2': { mode: `access`, accessVlan: 1, allowedVlans: [1, 10, 20], nativeVlan: 1 },
+            'Fa0/3': { mode: `access`, accessVlan: 1, allowedVlans: [1, 10, 20], nativeVlan: 1 },
+            'Fa0/24': { mode: `access`, accessVlan: 1, allowedVlans: [10, 20], nativeVlan: 1 }
+          }
+        },
+        requiredRule: function(cfg) {
+          const okAccess =
+            cfg.SW1['Fa0/1'].mode === `access` && cfg.SW1['Fa0/1'].accessVlan === 10 &&
+            cfg.SW1['Fa0/2'].mode === `access` && cfg.SW1['Fa0/2'].accessVlan === 20 &&
+            cfg.SW1['Fa0/3'].mode === `access` && cfg.SW1['Fa0/3'].accessVlan === 10 &&
+            cfg.SW2['Fa0/1'].mode === `access` && cfg.SW2['Fa0/1'].accessVlan === 10 &&
+            cfg.SW2['Fa0/2'].mode === `access` && cfg.SW2['Fa0/2'].accessVlan === 20 &&
+            cfg.SW2['Fa0/3'].mode === `access` && cfg.SW2['Fa0/3'].accessVlan === 10;
+          const okTrunk =
+            cfg.SW1['Fa0/24'].mode === `trunk` && cfg.SW1['Fa0/24'].allowedVlans.includes(10) && cfg.SW1['Fa0/24'].allowedVlans.includes(20) &&
+            cfg.SW2['Fa0/24'].mode === `trunk` && cfg.SW2['Fa0/24'].allowedVlans.includes(10) && cfg.SW2['Fa0/24'].allowedVlans.includes(20);
+          if (!okAccess) return `Проверьте access-порты: PC1, PC3, PC4, PC6 должны быть в VLAN 10, а PC2 и PC5 — в VLAN 20.`;
+          if (!okTrunk) return `Переведите оба порта Fa0/24 в режим trunk и разрешите в них VLAN 10 и 20.`;
+          return null;
+        }
+      },
+      {
+        id: `v2`,
+        shortLabel: `Задание 2`,
+        title: `Задание 2: Ошибка настройки — порт связи остался в Access`,
+        desc: `Порты ПК уже разнесены по VLAN 10 и 20, но межлинейный канал Fa0/24 по ошибке оставлен в режиме access (VLAN 1). Не меняя конфигурацию, определите, до каких ПК дойдёт Broadcast от PC1.`,
+        defaultSrc: `PC1`,
+        lockedPorts: true,
+        initialConfig: {
+          SW1: {
+            'Fa0/1': { mode: `access`, accessVlan: 10, allowedVlans: [10, 20], nativeVlan: 1 },
+            'Fa0/2': { mode: `access`, accessVlan: 20, allowedVlans: [10, 20], nativeVlan: 1 },
+            'Fa0/3': { mode: `access`, accessVlan: 10, allowedVlans: [10, 20], nativeVlan: 1 },
+            'Fa0/24': { mode: `access`, accessVlan: 1, allowedVlans: [10, 20], nativeVlan: 1 }
+          },
+          SW2: {
+            'Fa0/1': { mode: `access`, accessVlan: 10, allowedVlans: [10, 20], nativeVlan: 1 },
+            'Fa0/2': { mode: `access`, accessVlan: 20, allowedVlans: [10, 20], nativeVlan: 1 },
+            'Fa0/3': { mode: `access`, accessVlan: 10, allowedVlans: [10, 20], nativeVlan: 1 },
+            'Fa0/24': { mode: `access`, accessVlan: 1, allowedVlans: [10, 20], nativeVlan: 1 }
+          }
+        },
+        requiredRule: null
+      },
+      {
+        id: `v3`,
+        shortLabel: `Задание 3`,
+        title: `Задание 3: Фильтр allowed vlan на транковом канале`,
+        desc: `Межлинейный транк 802.1Q настроен, но на SW1:Fa0/24 и SW2:Fa0/24 разрешён только VLAN 20. Укажите, какие компьютеры получат широковещательный кадр от PC1 (VLAN 10).`,
+        defaultSrc: `PC1`,
+        lockedPorts: true,
+        initialConfig: {
+          SW1: {
+            'Fa0/1': { mode: `access`, accessVlan: 10, allowedVlans: [20], nativeVlan: 1 },
+            'Fa0/2': { mode: `access`, accessVlan: 20, allowedVlans: [20], nativeVlan: 1 },
+            'Fa0/3': { mode: `access`, accessVlan: 10, allowedVlans: [20], nativeVlan: 1 },
+            'Fa0/24': { mode: `trunk`, accessVlan: 1, allowedVlans: [20], nativeVlan: 1 }
+          },
+          SW2: {
+            'Fa0/1': { mode: `access`, accessVlan: 10, allowedVlans: [20], nativeVlan: 1 },
+            'Fa0/2': { mode: `access`, accessVlan: 20, allowedVlans: [20], nativeVlan: 1 },
+            'Fa0/3': { mode: `access`, accessVlan: 10, allowedVlans: [20], nativeVlan: 1 },
+            'Fa0/24': { mode: `trunk`, accessVlan: 1, allowedVlans: [20], nativeVlan: 1 }
+          }
+        },
+        requiredRule: null
+      },
+      {
+        id: `v4`,
+        shortLabel: `Свободный стенд`,
+        title: `Свободный стенд VLAN и 802.1Q`,
+        desc: `Меняйте режим любого порта (access или trunk), VLAN ID, список allowed vlan и источник широковещания. Проверьте свою гипотезу на схеме.`,
+        defaultSrc: `PC2`,
+        lockedPorts: false,
+        initialConfig: {
+          SW1: {
+            'Fa0/1': { mode: `access`, accessVlan: 10, allowedVlans: [10, 20, 30], nativeVlan: 1 },
+            'Fa0/2': { mode: `access`, accessVlan: 20, allowedVlans: [10, 20, 30], nativeVlan: 1 },
+            'Fa0/3': { mode: `access`, accessVlan: 30, allowedVlans: [10, 20, 30], nativeVlan: 1 },
+            'Fa0/24': { mode: `trunk`, accessVlan: 1, allowedVlans: [10, 20, 30], nativeVlan: 1 }
+          },
+          SW2: {
+            'Fa0/1': { mode: `access`, accessVlan: 10, allowedVlans: [10, 20, 30], nativeVlan: 1 },
+            'Fa0/2': { mode: `access`, accessVlan: 20, allowedVlans: [10, 20, 30], nativeVlan: 1 },
+            'Fa0/3': { mode: `access`, accessVlan: 30, allowedVlans: [10, 20, 30], nativeVlan: 1 },
+            'Fa0/24': { mode: `trunk`, accessVlan: 1, allowedVlans: [10, 20, 30], nativeVlan: 1 }
+          }
+        },
+        requiredRule: null
+      }
+    ];
+
+    const VLAN_PORT_LIST = [
+      { sw: `SW1`, port: `Fa0/1`, peer: `PC1`, isUplink: false },
+      { sw: `SW1`, port: `Fa0/2`, peer: `PC2`, isUplink: false },
+      { sw: `SW1`, port: `Fa0/3`, peer: `PC3`, isUplink: false },
+      { sw: `SW1`, port: `Fa0/24`, peer: `SW2 (Fa0/24)`, isUplink: true },
+      { sw: `SW2`, port: `Fa0/1`, peer: `PC4`, isUplink: false },
+      { sw: `SW2`, port: `Fa0/2`, peer: `PC5`, isUplink: false },
+      { sw: `SW2`, port: `Fa0/3`, peer: `PC6`, isUplink: false },
+      { sw: `SW2`, port: `Fa0/24`, peer: `SW1 (Fa0/24)`, isUplink: true }
+    ];
+
+    const VLAN_PC_MAP = {
+      PC1: { sw: `SW1`, port: `Fa0/1` },
+      PC2: { sw: `SW1`, port: `Fa0/2` },
+      PC3: { sw: `SW1`, port: `Fa0/3` },
+      PC4: { sw: `SW2`, port: `Fa0/1` },
+      PC5: { sw: `SW2`, port: `Fa0/2` },
+      PC6: { sw: `SW2`, port: `Fa0/3` }
+    };
+
+    /* ============================================================
+       APPLICATION STATE
+       ============================================================ */
+    let appState = createDefaultState();
+
+    function createDefaultState() {
+      return {
+        mode: `switching`,
+        topology: `single`,
+        stepIndex: 0,
+        customActive: false,
+        customFrame: { src: `PC1`, dst: `PC3` },
+        hop: {
+          activeSwitch: `SW1`,
+          inPort: `Fa0/1`,
+          learnedThisHop: false,
+          completedHop: false,
+          selectedAction: null,
+          lastAnim: null
+        },
+        tables: {
+          single: { SW1: [] },
+          dual: { SW1: [], SW2: [] }
+        },
+        solvedSwitching: {},
+        solvedVlan: {},
+        firstTryAttempts: 0,
+        firstTryCorrect: 0,
+        attemptedCurrentTask: false,
+        vlanTaskIndex: 0,
+        vlanConfig: cloneObj(VLAN_TASKS[0].initialConfig),
+        bcastSrc: VLAN_TASKS[0].defaultSrc,
+        bcastSelection: [],
+        vlanLastResult: null
+      };
+    }
+
+    function cloneObj(o) {
+      return JSON.parse(JSON.stringify(o));
+    }
+
+    /* ============================================================
+       PERSISTENCE VIA NOTEBOOK SHIM
+       ============================================================ */
+    async function saveState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          await window.notebookAppApi.setAppState(appState);
+        }
+      } catch (err) {
+        // Non-fatal in preview environments
+      }
+    }
+
+    async function loadState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object` && saved.tables) {
+            appState = Object.assign(createDefaultState(), saved);
+          }
+        }
+      } catch (err) {
+        // Fallback to default state
+      }
+    }
+
+    /* ============================================================
+       HELPERS
+       ============================================================ */
+    function normalizeMac(raw) {
+      if (!raw) return ``;
+      const cleaned = raw.trim().toUpperCase().replace(/[^0-9A-F]/g, ``);
+      if (cleaned.length !== 12) return raw.trim().toUpperCase();
+      return cleaned.match(/.{1,2}/g).join(`:`);
+    }
+
+    function getCurrentSwitchingScenario() {
+      if (appState.customActive) {
+        return {
+          id: `custom`,
+          title: `Свободный кадр (${appState.customFrame.src} → ${appState.customFrame.dst === `BROADCAST` ? `Broadcast` : appState.customFrame.dst})`,
+          subtitle: `Обработка кадра на основе текущих таблиц коммутации.`,
+          src: appState.customFrame.src,
+          dst: appState.customFrame.dst,
+          hubOnFa02: false
+        };
+      }
+      const list = SWITCHING_SCENARIOS[appState.topology] || [];
+      return list[appState.stepIndex] || list[0];
+    }
+
+    function getPcAttachment(topo, pcId) {
+      if (topo === `single`) {
+        if (pcId === `PC1`) return { sw: `SW1`, port: `Fa0/1` };
+        if (pcId === `PC2` || pcId === `PC5`) return { sw: `SW1`, port: `Fa0/2` };
+        if (pcId === `PC3`) return { sw: `SW1`, port: `Fa0/3` };
+        if (pcId === `PC4`) return { sw: `SW1`, port: `Fa0/4` };
+      } else {
+        if (pcId === `PC1`) return { sw: `SW1`, port: `Fa0/1` };
+        if (pcId === `PC2`) return { sw: `SW1`, port: `Fa0/2` };
+        if (pcId === `PC3`) return { sw: `SW2`, port: `Fa0/1` };
+        if (pcId === `PC4`) return { sw: `SW2`, port: `Fa0/2` };
+      }
+      return { sw: `SW1`, port: `Fa0/1` };
+    }
+
+    function getSrcDstMac(scenario) {
+      const srcMac = PC_INFO[scenario.src] ? PC_INFO[scenario.src].mac : PC_INFO.PC1.mac;
+      const dstMac = scenario.dst === `BROADCAST`
+        ? BROADCAST_MAC
+        : (PC_INFO[scenario.dst] ? PC_INFO[scenario.dst].mac : PC_INFO.PC3.mac);
+      return { srcMac, dstMac };
+    }
+
+    function getActiveMacTable() {
+      const topoTables = appState.tables[appState.topology];
+      return topoTables[appState.hop.activeSwitch] || [];
+    }
+
+    function needsLearningOnHop() {
+      const sc = getCurrentSwitchingScenario();
+      const { srcMac } = getSrcDstMac(sc);
+      const table = getActiveMacTable();
+      const existing = table.find(function(row) { return row.mac === srcMac; });
+      if (existing && existing.port === appState.hop.inPort) {
+        return false;
+      }
+      return true;
+    }
+
+    function showNotice(id, kind, text) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = `notice`;
+      if (kind === `success`) el.classList.add(`is-success`);
+      if (kind === `error`) el.classList.add(`is-error`);
+      if (kind === `warning`) el.classList.add(`is-warning`);
+      el.innerHTML = `<span>${escapeHtml(text)}</span>`;
+      el.classList.remove(`hidden`);
+    }
+
+    function hideNotice(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add(`hidden`);
+      el.innerHTML = ``;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, `&amp;`)
+        .replace(/</g, `&lt;`)
+        .replace(/>/g, `&gt;`)
+        .replace(/"/g, `&quot;`);
+    }
+
+    /* ============================================================
+       MODE & TOPOLOGY HANDLERS
+       ============================================================ */
+    function setMode(mode) {
+      appState.mode = mode;
+      renderAll();
+      saveState();
+    }
+
+    function setTopology(topo) {
+      if (appState.topology === topo) return;
+      appState.topology = topo;
+      appState.stepIndex = 0;
+      appState.customActive = false;
+      appState.attemptedCurrentTask = false;
+      resetHopToScenarioStart();
+      hideNotice(`learn-feedback`);
+      hideNotice(`switching-feedback`);
+      renderAll();
+      saveState();
+    }
+
+    function selectSwitchingStep(index) {
+      appState.customActive = false;
+      appState.stepIndex = index;
+      appState.attemptedCurrentTask = false;
+      // Rebuild tables cleanly up to this step so the student gets an authentic state
+      rebuildTablesForStep(appState.topology, index);
+      resetHopToScenarioStart();
+      hideNotice(`learn-feedback`);
+      hideNotice(`switching-feedback`);
+      const inp = document.getElementById(`input-mac`);
+      if (inp) inp.value = ``;
+      renderAll();
+      saveState();
+    }
+
+    function rebuildTablesForStep(topo, targetStepIndex) {
+      if (topo === `single`) {
+        const tbl = [];
+        for (let i = 0; i < targetStepIndex; i++) {
+          const sc = SWITCHING_SCENARIOS.single[i];
+          const srcMac = PC_INFO[sc.src].mac;
+          const att = getPcAttachment(`single`, sc.src);
+          if (!tbl.some(function(r) { return r.mac === srcMac && r.port === att.port; })) {
+            tbl.push({ mac: srcMac, port: att.port, isNew: false });
+          }
+        }
+        appState.tables.single.SW1 = tbl;
+      } else {
+        const t1 = [];
+        const t2 = [];
+        for (let i = 0; i < targetStepIndex; i++) {
+          const sc = SWITCHING_SCENARIOS.dual[i];
+          const srcMac = PC_INFO[sc.src].mac;
+          const att = getPcAttachment(`dual`, sc.src);
+          // Origin switch learns on access port
+          const originTbl = att.sw === `SW1` ? t1 : t2;
+          if (!originTbl.some(function(r) { return r.mac === srcMac && r.port === att.port; })) {
+            originTbl.push({ mac: srcMac, port: att.port, isNew: false });
+          }
+          // Check if frame crossed to other switch
+          const crossesToOther = (sc.dst === `BROADCAST`) || (getPcAttachment(`dual`, sc.dst).sw !== att.sw);
+          if (crossesToOther) {
+            const otherTbl = att.sw === `SW1` ? t2 : t1;
+            if (!otherTbl.some(function(r) { return r.mac === srcMac && r.port === `Fa0/24`; })) {
+              otherTbl.push({ mac: srcMac, port: `Fa0/24`, isNew: false });
+            }
+          }
+        }
+        appState.tables.dual.SW1 = t1;
+        appState.tables.dual.SW2 = t2;
+      }
+    }
+
+    function resetHopToScenarioStart() {
+      const sc = getCurrentSwitchingScenario();
+      const att = getPcAttachment(appState.topology, sc.src);
+      appState.hop = {
+        activeSwitch: att.sw,
+        inPort: att.port,
+        learnedThisHop: false,
+        completedHop: false,
+        selectedAction: null,
+        lastAnim: null
+      };
+    }
+
+    function toggleCustomFramePanel() {
+      const panel = document.getElementById(`custom-frame-panel`);
+      if (!panel) return;
+      panel.classList.toggle(`hidden`);
+    }
+
+    function launchCustomFrame() {
+      const srcEl = document.getElementById(`custom-src`);
+      const dstEl = document.getElementById(`custom-dst`);
+      if (!srcEl || !dstEl) return;
+      if (srcEl.value === dstEl.value) {
+        showNotice(`switching-feedback`, `warning`, `Выберите получателя, отличного от отправителя.`);
+        return;
+      }
+      appState.customActive = true;
+      appState.customFrame = { src: srcEl.value, dst: dstEl.value };
+      appState.attemptedCurrentTask = false;
+      resetHopToScenarioStart();
+      hideNotice(`learn-feedback`);
+      hideNotice(`switching-feedback`);
+      const inp = document.getElementById(`input-mac`);
+      if (inp) inp.value = ``;
+      renderAll();
+      saveState();
+    }
+
+    function clearCustomTables() {
+      if (appState.topology === `single`) {
+        appState.tables.single.SW1 = [];
+      } else {
+        appState.tables.dual.SW1 = [];
+        appState.tables.dual.SW2 = [];
+      }
+      resetHopToScenarioStart();
+      hideNotice(`learn-feedback`);
+      hideNotice(`switching-feedback`);
+      const inp = document.getElementById(`input-mac`);
+      if (inp) inp.value = ``;
+      renderAll();
+      saveState();
+    }
+
+    function copyMacToInput(which) {
+      const sc = getCurrentSwitchingScenario();
+      const { srcMac, dstMac } = getSrcDstMac(sc);
+      const inp = document.getElementById(`input-mac`);
+      if (!inp) return;
+      inp.value = which === `src` ? srcMac : dstMac;
+      inp.focus();
+    }
+
+    function handleAddMacEntry() {
+      const inp = document.getElementById(`input-mac`);
+      const portSel = document.getElementById(`select-learn-port`);
+      if (!inp || !portSel) return;
+
+      const sc = getCurrentSwitchingScenario();
+      const { srcMac } = getSrcDstMac(sc);
+      const enteredMac = normalizeMac(inp.value);
+      const chosenPort = portSel.value;
+
+      if (!enteredMac) {
+        inp.classList.add(`is-error`);
+        showNotice(`learn-feedback`, `error`, `Введите MAC-адрес отправителя (например, ${srcMac}).`);
+        return;
+      }
+
+      if (enteredMac !== srcMac) {
+        inp.classList.add(`is-error`);
+        appState.attemptedCurrentTask = true;
+        showNotice(`learn-feedback`, `error`, `Неверный MAC-адрес. При самообучении коммутатор записывает в таблицу адрес отправителя (Src MAC: ${srcMac}), а не получателя.`);
+        return;
+      }
+
+      if (chosenPort !== appState.hop.inPort) {
+        portSel.classList.add(`is-error`);
+        appState.attemptedCurrentTask = true;
+        showNotice(`learn-feedback`, `error`, `Неверный порт. Кадр пришёл на порт ${appState.hop.inPort} коммутатора ${appState.hop.activeSwitch} — именно его нужно связать с ${srcMac}.`);
+        return;
+      }
+
+      inp.classList.remove(`is-error`);
+      portSel.classList.remove(`is-error`);
+
+      const tbl = getActiveMacTable();
+      const idx = tbl.findIndex(function(r) { return r.mac === srcMac; });
+      if (idx >= 0) {
+        tbl[idx].port = chosenPort;
+        tbl[idx].isNew = true;
+      } else {
+        tbl.forEach(function(r) { r.isNew = false; });
+        tbl.push({ mac: srcMac, port: chosenPort, isNew: true });
+      }
+      appState.hop.learnedThisHop = true;
+      showNotice(`learn-feedback`, `success`, `Запись добавлена в таблицу ${appState.hop.activeSwitch}: ${srcMac} → ${chosenPort}. Теперь выберите действие коммутатора.`);
+      renderSwitchingTables();
+      renderLearnSectionState();
+      saveState();
+    }
+
+    function selectAction(action) {
+      appState.hop.selectedAction = action;
+      const cards = [`filter`, `forward`, `flood`];
+      cards.forEach(function(c) {
+        const el = document.getElementById(`act-${c}`);
+        if (el) el.classList.toggle(`is-selected`, c === action);
+      });
+      const fwdWrap = document.getElementById(`forward-port-wrap`);
+      if (fwdWrap) {
+        fwdWrap.classList.toggle(`hidden`, action !== `forward`);
+      }
+    }
+
+    function checkSwitchingStep() {
+      const sc = getCurrentSwitchingScenario();
+      const { srcMac, dstMac } = getSrcDstMac(sc);
+      const tbl = getActiveMacTable();
+
+      // Ensure learning step was done if required
+      if (needsLearningOnHop()) {
+        appState.attemptedCurrentTask = true;
+        showNotice(`switching-feedback`, `error`, `Сначала выполните этап 1: впишите MAC отправителя (${srcMac}) и порт (${appState.hop.inPort}) в таблицу коммутации ${appState.hop.activeSwitch}.`);
+        return;
+      }
+
+      const action = appState.hop.selectedAction;
+      if (!action) {
+        showNotice(`switching-feedback`, `warning`, `Выберите одно из трёх действий: Filter, Forward или Flood.`);
+        return;
+      }
+
+      // Compute expected action on current switch
+      let expectedAction = `flood`;
+      let expectedPort = null;
+      if (dstMac !== BROADCAST_MAC) {
+        const match = tbl.find(function(r) { return r.mac === dstMac; });
+        if (match) {
+          if (match.port === appState.hop.inPort) {
+            expectedAction = `filter`;
+          } else {
+            expectedAction = `forward`;
+            expectedPort = match.port;
+          }
+        }
+      }
+
+      const fwdSel = document.getElementById(`select-forward-port`);
+      const chosenOutPort = fwdSel ? fwdSel.value : null;
+
+      if (action !== expectedAction) {
+        appState.attemptedCurrentTask = true;
+        let reason = ``;
+        if (expectedAction === `flood`) {
+          reason = dstMac === BROADCAST_MAC
+            ? `Адрес назначения FF:FF:FF:FF:FF:FF — широковещательный. Коммутатор всегда рассылает такие кадры через Flood на все порты, кроме входящего.`
+            : `В таблице ${appState.hop.activeSwitch} ещё нет записи для ${dstMac}, поэтому коммутатор не знает нужный порт и выполняет Flood.`;
+        } else if (expectedAction === `forward`) {
+          reason = `Адрес ${dstMac} уже есть в таблице ${appState.hop.activeSwitch} (порт ${expectedPort}), поэтому нужно выполнить Forward в порт ${expectedPort}, а не ${action}.`;
+        } else {
+          reason = `Адрес ${dstMac} привязан к тому же порту ${appState.hop.inPort}, с которого пришёл кадр. Коммутатор должен выполнить Filter (отбросить кадр).`;
+        }
+        showNotice(`switching-feedback`, `error`, reason);
+        return;
+      }
+
+      if (action === `forward` && chosenOutPort !== expectedPort) {
+        appState.attemptedCurrentTask = true;
+        showNotice(`switching-feedback`, `error`, `Выбрано верное действие Forward, но неверный исходящий порт. В таблице ${appState.hop.activeSwitch} для ${dstMac} указан порт ${expectedPort}.`);
+        return;
+      }
+
+      // Success on current hop!
+      const swPorts = TOPOLOGIES[appState.topology].ports[appState.hop.activeSwitch];
+      let outPorts = [];
+      if (expectedAction === `forward`) outPorts = [expectedPort];
+      if (expectedAction === `flood`) outPorts = swPorts.filter(function(p) { return p !== appState.hop.inPort; });
+
+      appState.hop.lastAnim = {
+        sw: appState.hop.activeSwitch,
+        inPort: appState.hop.inPort,
+        action: expectedAction,
+        outPorts: outPorts
+      };
+
+      // Check if dual-switch needs a second hop on the neighbor switch
+      const crossesLink = (appState.topology === `dual`) && outPorts.includes(`Fa0/24`);
+      const nextSwitch = appState.hop.activeSwitch === `SW1` ? `SW2` : `SW1`;
+      const attSrc = getPcAttachment(appState.topology, sc.src);
+      const isFirstHopOfDual = (appState.topology === `dual` && appState.hop.activeSwitch === attSrc.sw);
+
+      if (crossesLink && isFirstHopOfDual) {
+        // Move to second hop on neighbor switch!
+        appState.hop.activeSwitch = nextSwitch;
+        appState.hop.inPort = `Fa0/24`;
+        appState.hop.learnedThisHop = false;
+        appState.hop.selectedAction = null;
+        const inp = document.getElementById(`input-mac`);
+        if (inp) inp.value = ``;
+        hideNotice(`learn-feedback`);
+        showNotice(`switching-feedback`, `success`, `Отлично! На первом коммутаторе кадр ушёл в порт Fa0/24 и теперь поступил на ${nextSwitch} (входящий порт Fa0/24). Выполните обучение и пересылку на ${nextSwitch}.`);
+        renderAll();
+        saveState();
+        return;
+      }
+
+      // Scenario fully completed!
+      appState.hop.completedHop = true;
+      if (!appState.customActive) {
+        const solveKey = `${appState.topology}:${sc.id}`;
+        if (!appState.solvedSwitching[solveKey]) {
+          appState.solvedSwitching[solveKey] = true;
+          appState.firstTryAttempts += 1;
+          if (!appState.attemptedCurrentTask) {
+            appState.firstTryCorrect += 1;
+          }
+        }
+      }
+
+      const actionDesc = expectedAction === `filter`
+        ? `Кадр отброшен (Filter), так как отправитель и получатель находятся за одним портом ${appState.hop.inPort}.`
+        : (expectedAction === `forward`
+          ? `Кадр доставлен через порт ${expectedPort} (Forward).`
+          : `Кадр разослан лавинно на порты ${outPorts.join(`, `)} (Flood).`);
+
+      showNotice(`switching-feedback`, `success`, `Верно! ${actionDesc}`);
+      renderAll();
+      saveState();
+    }
+
+    function advanceSwitchingStep() {
+      const list = SWITCHING_SCENARIOS[appState.topology] || [];
+      if (appState.stepIndex + 1 < list.length) {
+        selectSwitchingStep(appState.stepIndex + 1);
+      } else if (appState.topology === `single`) {
+        setTopology(`dual`);
+      } else {
+        setMode(`vlan`);
+      }
+    }
+
+    /* ============================================================
+       MODE 2: VLAN LOGIC
+       ============================================================ */
+    function selectVlanTask(idx) {
+      appState.vlanTaskIndex = idx;
+      const task = VLAN_TASKS[idx];
+      appState.vlanConfig = cloneObj(task.initialConfig);
+      appState.bcastSrc = task.defaultSrc;
+      appState.bcastSelection = [];
+      appState.vlanLastResult = null;
+      appState.attemptedCurrentTask = false;
+      hideNotice(`vlan-feedback`);
+      renderAll();
+      saveState();
+    }
+
+    function resetVlanTaskConfig() {
+      const task = VLAN_TASKS[appState.vlanTaskIndex];
+      appState.vlanConfig = cloneObj(task.initialConfig);
+      appState.bcastSelection = [];
+      appState.vlanLastResult = null;
+      hideNotice(`vlan-feedback`);
+      renderAll();
+      saveState();
+    }
+
+    function updatePortMode(sw, port, newMode) {
+      appState.vlanConfig[sw][port].mode = newMode;
+      appState.vlanLastResult = null;
+      hideNotice(`vlan-feedback`);
+      renderAll();
+      saveState();
+    }
+
+    function updatePortAccessVlan(sw, port, vlanId) {
+      appState.vlanConfig[sw][port].accessVlan = Number(vlanId);
+      appState.vlanLastResult = null;
+      hideNotice(`vlan-feedback`);
+      renderAll();
+      saveState();
+    }
+
+    function toggleTrunkAllowedVlan(sw, port, vlanId) {
+      const vid = Number(vlanId);
+      const list = appState.vlanConfig[sw][port].allowedVlans;
+      const idx = list.indexOf(vid);
+      if (idx >= 0) {
+        list.splice(idx, 1);
+      } else {
+        list.push(vid);
+        list.sort(function(a, b) { return a - b; });
+      }
+      appState.vlanLastResult = null;
+      hideNotice(`vlan-feedback`);
+      renderAll();
+      saveState();
+    }
+
+    function onBroadcastSourceChange() {
+      const sel = document.getElementById(`select-bcast-src`);
+      if (!sel) return;
+      appState.bcastSrc = sel.value;
+      appState.bcastSelection = appState.bcastSelection.filter(function(pc) { return pc !== appState.bcastSrc; });
+      appState.vlanLastResult = null;
+      hideNotice(`vlan-feedback`);
+      renderAll();
+      saveState();
+    }
+
+    function toggleBcastTarget(pcId) {
+      if (pcId === appState.bcastSrc) return;
+      const idx = appState.bcastSelection.indexOf(pcId);
+      if (idx >= 0) {
+        appState.bcastSelection.splice(idx, 1);
+      } else {
+        appState.bcastSelection.push(pcId);
+      }
+      appState.vlanLastResult = null;
+      renderBcastTargets();
+      saveState();
+    }
+
+    function computeBroadcastReach(cfg, srcPc) {
+      const origin = VLAN_PC_MAP[srcPc];
+      const originSw = origin.sw;
+      const originPort = origin.port;
+      const otherSw = originSw === `SW1` ? `SW2` : `SW1`;
+
+      const srcPortCfg = cfg[originSw][originPort];
+      const originVlan = srcPortCfg.mode === `access` ? srcPortCfg.accessVlan : srcPortCfg.nativeVlan;
+
+      const reached = [];
+      const warnings = [];
+      let crossedLink = false;
+      let linkTagged = false;
+      let linkNote = ``;
+
+      if (srcPortCfg.mode === `trunk`) {
+        warnings.push(`Порт ${originSw}:${originPort} для ПК настроен как trunk — нетегированный кадр от ${srcPc} попадёт в native VLAN ${originVlan}.`);
+      }
+
+      // Local switch flooding
+      Object.keys(VLAN_PC_MAP).forEach(function(pc) {
+        if (pc === srcPc) return;
+        const loc = VLAN_PC_MAP[pc];
+        if (loc.sw === originSw) {
+          const pCfg = cfg[loc.sw][loc.port];
+          if (pCfg.mode === `access` && pCfg.accessVlan === originVlan) {
+            reached.push(pc);
+          } else if (pCfg.mode === `trunk` && pCfg.allowedVlans.includes(originVlan) && originVlan === pCfg.nativeVlan) {
+            reached.push(pc);
+          }
+        }
+      });
+
+      // Uplink Fa0/24 crossing
+      const upOut = cfg[originSw][`Fa0/24`];
+      const upIn = cfg[otherSw][`Fa0/24`];
+
+      let canLeaveOrigin = false;
+      let frameTagged = false;
+      if (upOut.mode === `trunk`) {
+        if (upOut.allowedVlans.includes(originVlan)) {
+          canLeaveOrigin = true;
+          frameTagged = (originVlan !== upOut.nativeVlan);
+        } else {
+          linkNote = `Порт ${originSw}:Fa0/24 (trunk) блокирует VLAN ${originVlan}, так как его нет в allowed vlan.`;
+        }
+      } else {
+        // Access mode on uplink
+        if (upOut.accessVlan === originVlan) {
+          canLeaveOrigin = true;
+          frameTagged = false;
+        } else {
+          linkNote = `Порт ${originSw}:Fa0/24 настроен как access VLAN ${upOut.accessVlan} и не пропускает кадры из VLAN ${originVlan}.`;
+        }
+      }
+
+      let remoteVlan = null;
+      if (canLeaveOrigin) {
+        if (upIn.mode === `trunk`) {
+          if (frameTagged) {
+            if (upIn.allowedVlans.includes(originVlan)) {
+              crossedLink = true;
+              linkTagged = true;
+              remoteVlan = originVlan;
+            } else {
+              linkNote = `Порт ${otherSw}:Fa0/24 (trunk) отбросил кадр: VLAN ${originVlan} не разрешён в allowed vlan.`;
+            }
+          } else {
+            // Untagged entered trunk -> native VLAN
+            if (upIn.allowedVlans.includes(upIn.nativeVlan)) {
+              crossedLink = true;
+              linkTagged = false;
+              remoteVlan = upIn.nativeVlan;
+              if (remoteVlan !== originVlan) {
+                warnings.push(`Несовпадение режимов/Native VLAN: нетегированный кадр из VLAN ${originVlan} попал на ${otherSw} в VLAN ${remoteVlan}.`);
+              }
+            }
+          }
+        } else {
+          // Access mode on receiving uplink
+          if (frameTagged) {
+            linkNote = `Порт ${otherSw}:Fa0/24 настроен как access и отбросил тегированный кадр 802.1Q (VID ${originVlan}).`;
+          } else {
+            crossedLink = true;
+            linkTagged = false;
+            remoteVlan = upIn.accessVlan;
+            if (remoteVlan !== originVlan) {
+              warnings.push(`Канал без 802.1Q: кадр из VLAN ${originVlan} вошёл в ${otherSw} как VLAN ${remoteVlan}.`);
+            }
+          }
+        }
+      }
+
+      if (crossedLink && remoteVlan !== null) {
+        Object.keys(VLAN_PC_MAP).forEach(function(pc) {
+          const loc = VLAN_PC_MAP[pc];
+          if (loc.sw === otherSw) {
+            const pCfg = cfg[loc.sw][loc.port];
+            if (pCfg.mode === `access` && pCfg.accessVlan === remoteVlan) {
+              reached.push(pc);
+            }
+          }
+        });
+      }
+
+      return {
+        originVlan: originVlan,
+        reached: reached.sort(),
+        crossedLink: crossedLink,
+        linkTagged: linkTagged,
+        linkNote: linkNote,
+        warnings: warnings
+      };
+    }
+
+    function checkVlanBroadcast() {
+      const task = VLAN_TASKS[appState.vlanTaskIndex];
+      if (task.requiredRule) {
+        const portErr = task.requiredRule(appState.vlanConfig);
+        if (portErr) {
+          appState.attemptedCurrentTask = true;
+          showNotice(`vlan-feedback`, `error`, portErr);
+          return;
+        }
+      }
+
+      const sim = computeBroadcastReach(appState.vlanConfig, appState.bcastSrc);
+      const userSet = appState.bcastSelection.slice().sort();
+      const expectedSet = sim.reached;
+
+      const isMatch = (userSet.length === expectedSet.length) && userSet.every(function(v, i) { return v === expectedSet[i]; });
+
+      appState.vlanLastResult = {
+        src: appState.bcastSrc,
+        expected: expectedSet,
+        user: userSet,
+        sim: sim,
+        isMatch: isMatch
+      };
+
+      if (isMatch) {
+        if (!appState.solvedVlan[task.id] && task.id !== `v4`) {
+          appState.solvedVlan[task.id] = true;
+          appState.firstTryAttempts += 1;
+          if (!appState.attemptedCurrentTask) {
+            appState.firstTryCorrect += 1;
+          }
+        }
+        const listText = expectedSet.length > 0 ? expectedSet.join(`, `) : `ни одного другого ПК`;
+        const linkDetail = sim.crossedLink
+          ? (sim.linkTagged ? `Кадр прошёл через транк 802.1Q с тегом VID ${sim.originVlan}.` : `Кадр пересёк межлинейный канал без тега.`)
+          : (sim.linkNote || `Кадр не вышел за пределы исходного коммутатора.`);
+        showNotice(`vlan-feedback`, `success`, `Верно! Broadcast из VLAN ${sim.originVlan} от ${appState.bcastSrc} получили: ${listText}. ${linkDetail}`);
+      } else {
+        appState.attemptedCurrentTask = true;
+        const missed = expectedSet.filter(function(pc) { return !userSet.includes(pc); });
+        const extra = userSet.filter(function(pc) { return !expectedSet.includes(pc); });
+        let msg = `Неточный прогноз. `;
+        if (missed.length > 0) msg += `Кадр также дойдёт до: ${missed.join(`, `)}. `;
+        if (extra.length > 0) msg += `Кадр НЕ дойдёт до: ${extra.join(`, `)}. `;
+        if (sim.linkNote) msg += sim.linkNote;
+        showNotice(`vlan-feedback`, `error`, msg);
+      }
+
+      renderAll();
+      saveState();
+    }
+
+    function handleResetAll(btn) {
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.innerHTML = `<i data-lucide="alert-triangle" aria-hidden="true"></i><span>Нажмите ещё раз для сброса</span>`;
+        if (typeof lucide !== `undefined`) lucide.createIcons();
+        setTimeout(function() {
+          if (btn && btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.innerHTML = `<i data-lucide="rotate-ccw" aria-hidden="true"></i><span>Сбросить прогресс</span>`;
+            if (typeof lucide !== `undefined`) lucide.createIcons();
+          }
+        }, 4000);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.innerHTML = `<i data-lucide="rotate-ccw" aria-hidden="true"></i><span>Сбросить прогресс</span>`;
+      appState = createDefaultState();
+      const inp = document.getElementById(`input-mac`);
+      if (inp) inp.value = ``;
+      hideNotice(`learn-feedback`);
+      hideNotice(`switching-feedback`);
+      hideNotice(`vlan-feedback`);
+      renderAll();
+      saveState();
+    }
+
+    /* ============================================================
+       RENDERING
+       ============================================================ */
+    function renderAll() {
+      renderHeaderKpis();
+      renderModeTabs();
+      if (appState.mode === `switching`) {
+        renderSwitchingWorkspace();
+      } else {
+        renderVlanWorkspace();
+      }
+      if (typeof lucide !== `undefined`) {
+        lucide.createIcons();
+      }
+    }
+
+    function renderHeaderKpis() {
+      const totalTasks = SWITCHING_SCENARIOS.single.length + SWITCHING_SCENARIOS.dual.length + 3; // 6 + 5 + 3 graded VLAN tasks = 14 (Wait: let's compute exact total!)
+      const exactTotal = SWITCHING_SCENARIOS.single.length + SWITCHING_SCENARIOS.dual.length + 3;
+      const doneSw = Object.keys(appState.solvedSwitching).length;
+      const doneVl = Object.keys(appState.solvedVlan).length;
+      const kpiSolved = document.getElementById(`kpi-solved`);
+      if (kpiSolved) kpiSolved.textContent = `${doneSw + doneVl} / ${exactTotal}`;
+
+      const kpiAcc = document.getElementById(`kpi-accuracy`);
+      if (kpiAcc) {
+        kpiAcc.textContent = appState.firstTryAttempts > 0
+          ? `${Math.round((appState.firstTryCorrect / appState.firstTryAttempts) * 100)}%`
+          : `—`;
+      }
+
+      const kpiMode = document.getElementById(`kpi-mode-label`);
+      if (kpiMode) kpiMode.textContent = appState.mode === `switching` ? `L2 CAM` : `802.1Q`;
+    }
+
+    function renderModeTabs() {
+      const tabSw = document.getElementById(`tab-switching`);
+      const tabVl = document.getElementById(`tab-vlan`);
+      const mainSw = document.getElementById(`mode-switching`);
+      const mainVl = document.getElementById(`mode-vlan`);
+
+      const isSw = appState.mode === `switching`;
+      if (tabSw) {
+        tabSw.classList.toggle(`is-active`, isSw);
+        tabSw.setAttribute(`aria-selected`, isSw ? `true` : `false`);
+      }
+      if (tabVl) {
+        tabVl.classList.toggle(`is-active`, !isSw);
+        tabVl.setAttribute(`aria-selected`, !isSw ? `true` : `false`);
+      }
+      if (mainSw) mainSw.classList.toggle(`hidden`, !isSw);
+      if (mainVl) mainVl.classList.toggle(`hidden`, isSw);
+    }
+
+    function renderSwitchingWorkspace() {
+      // Topology toggle buttons
+      const bSingle = document.getElementById(`topo-single`);
+      const bDual = document.getElementById(`topo-dual`);
+      if (bSingle) bSingle.classList.toggle(`is-selected`, appState.topology === `single`);
+      if (bDual) bDual.classList.toggle(`is-selected`, appState.topology === `dual`);
+
+      // Step strip
+      const strip = document.getElementById(`switching-steps`);
+      const list = SWITCHING_SCENARIOS[appState.topology] || [];
+      if (strip) {
+        strip.innerHTML = list.map(function(sc, idx) {
+          const isCurrent = !appState.customActive && appState.stepIndex === idx;
+          const isDone = Boolean(appState.solvedSwitching[`${appState.topology}:${sc.id}`]);
+          const cls = `step-pill${isCurrent ? ` is-current` : ``}${isDone ? ` is-done` : ``}`;
+          return `<button type="button" class="${cls}" onclick="selectSwitchingStep(${idx})">${idx + 1}</button>`;
+        }).join(``);
+      }
+
+      // Custom frame selects
+      const cSrc = document.getElementById(`custom-src`);
+      const cDst = document.getElementById(`custom-dst`);
+      if (cSrc && cDst) {
+        const pcs = [`PC1`, `PC2`, `PC3`, `PC4`];
+        cSrc.innerHTML = pcs.map(function(p) {
+          return `<option value="${p}"${appState.customFrame.src === p ? ` selected` : ``}>${p} (${PC_INFO[p].mac})</option>`;
+        }).join(``);
+        cDst.innerHTML = pcs.map(function(p) {
+          return `<option value="${p}"${appState.customFrame.dst === p ? ` selected` : ``}>${p} (${PC_INFO[p].mac})</option>`;
+        }).join(``) + `<option value="BROADCAST"${appState.customFrame.dst === `BROADCAST` ? ` selected` : ``}>Broadcast (${BROADCAST_MAC})</option>`;
+      }
+
+      const sc = getCurrentSwitchingScenario();
+      const { srcMac, dstMac } = getSrcDstMac(sc);
+
+      const titleEl = document.getElementById(`sw-scenario-title`);
+      const subEl = document.getElementById(`sw-scenario-subtitle`);
+      if (titleEl) titleEl.textContent = sc.title;
+      if (subEl) subEl.textContent = sc.subtitle;
+
+      const fSw = document.getElementById(`frame-active-sw`);
+      const fPort = document.getElementById(`frame-in-port`);
+      const fSrc = document.getElementById(`frame-src-mac`);
+      const fDst = document.getElementById(`frame-dst-mac`);
+      if (fSw) fSw.textContent = appState.hop.activeSwitch;
+      if (fPort) fPort.textContent = appState.hop.inPort;
+      if (fSrc) fSrc.textContent = `${srcMac} (${sc.src})`;
+      if (fDst) fDst.textContent = sc.dst === `BROADCAST` ? `${dstMac} (Broadcast)` : `${dstMac} (${sc.dst})`;
+
+      // Port dropdowns for active switch
+      const ports = TOPOLOGIES[appState.topology].ports[appState.hop.activeSwitch];
+      const learnPortSel = document.getElementById(`select-learn-port`);
+      const fwdPortSel = document.getElementById(`select-forward-port`);
+      if (learnPortSel) {
+        const curVal = learnPortSel.value;
+        learnPortSel.innerHTML = ports.map(function(p) {
+          return `<option value="${p}"${curVal === p ? ` selected` : ``}>${p}</option>`;
+        }).join(``);
+      }
+      if (fwdPortSel) {
+        const curFwd = fwdPortSel.value;
+        const outCandidates = ports.filter(function(p) { return p !== appState.hop.inPort; });
+        fwdPortSel.innerHTML = outCandidates.map(function(p) {
+          const peer = TOPOLOGIES[appState.topology].links[appState.hop.activeSwitch][p];
+          return `<option value="${p}"${curFwd === p ? ` selected` : ``}>${p} (→ ${peer})</option>`;
+        }).join(``);
+      }
+
+      // Action cards selection
+      [`filter`, `forward`, `flood`].forEach(function(c) {
+        const card = document.getElementById(`act-${c}`);
+        if (card) card.classList.toggle(`is-selected`, appState.hop.selectedAction === c);
+      });
+      const fwdWrap = document.getElementById(`forward-port-wrap`);
+      if (fwdWrap) fwdWrap.classList.toggle(`hidden`, appState.hop.selectedAction !== `forward`);
+
+      // Next button visibility
+      const nextBtn = document.getElementById(`btn-next-switching`);
+      if (nextBtn) {
+        nextBtn.classList.toggle(`hidden`, !appState.hop.completedHop || appState.customActive);
+      }
+
+      renderLearnSectionState();
+      renderSwitchingTables();
+      renderSwitchingSvg();
+    }
+
+    function renderLearnSectionState() {
+      const badge = document.getElementById(`learn-badge`);
+      const formBlock = document.getElementById(`learn-form-block`);
+      const instr = document.getElementById(`learn-instruction`);
+      const needsLearn = needsLearningOnHop();
+
+      if (badge) {
+        if (!needsLearn) {
+          badge.textContent = `Уже в таблице`;
+          badge.className = `tag tag-vlan-30`;
+        } else {
+          badge.textContent = `Заполните запись`;
+          badge.className = `tag tag-vlan-10`;
+        }
+      }
+      if (instr) {
+        instr.textContent = needsLearn
+          ? `При получении кадра коммутатор ${appState.hop.activeSwitch} связывает MAC отправителя с входящим портом. Введите адрес и порт в таблицу.`
+          : `MAC-адрес отправителя уже есть в таблице ${appState.hop.activeSwitch} на порту ${appState.hop.inPort} (таймер записи обновлён автоматически). Переходите к этапу 2.`;
+      }
+      if (formBlock) {
+        const inp = document.getElementById(`input-mac`);
+        const btn = document.getElementById(`btn-add-mac`);
+        if (inp) inp.disabled = !needsLearn;
+        if (btn) btn.disabled = !needsLearn;
+      }
+    }
+
+    function renderSwitchingTables() {
+      const container = document.getElementById(`mac-tables-container`);
+      if (!container) return;
+
+      const switches = TOPOLOGIES[appState.topology].switches;
+      container.style.gridTemplateColumns = switches.length > 1 ? `repeat(auto-fit, minmax(260px, 1fr))` : `1fr`;
+
+      container.innerHTML = switches.map(function(swName) {
+        const rows = appState.tables[appState.topology][swName] || [];
+        const isActive = appState.hop.activeSwitch === swName;
+        const rowsHtml = rows.length === 0
+          ? `<tr><td colspan="3" class="helper-text">Таблица коммутации ${swName} пока пуста</td></tr>`
+          : rows.map(function(r) {
+              const peer = getPeerLabel(swName, r.port);
+              return `<tr class="${r.isNew ? `is-new-row` : ``}">
+                <td class="mono-code">${escapeHtml(r.mac)}</td>
+                <td class="mono-code">${escapeHtml(r.port)}</td>
+                <td class="helper-text">${escapeHtml(peer)}</td>
+              </tr>`;
+            }).join(``);
+
+        return `<div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: var(--space-xs);">
+            <span class="mono-label">${swName}${isActive ? ` · АКТИВЕН` : ``}</span>
+            <span class="mono-label">ЗАПИСЕЙ: ${rows.length}</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>MAC-АДРЕС</th>
+                  <th>ПОРТ</th>
+                  <th>УЗЕЛ</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        </div>`;
+      }).join(``);
+    }
+
+    function getPeerLabel(swName, port) {
+      const sc = getCurrentSwitchingScenario();
+      if (appState.topology === `single` && swName === `SW1` && port === `Fa0/2` && sc.hubOnFa02) {
+        return `Hub (PC2, PC5)`;
+      }
+      return TOPOLOGIES[appState.topology].links[swName][port] || `—`;
+    }
+
+    function renderSwitchingSvg() {
+      const svg = document.getElementById(`svg-switching`);
+      if (!svg) return;
+      const sc = getCurrentSwitchingScenario();
+      const anim = appState.hop.lastAnim;
+
+      if (appState.topology === `single`) {
+        const hasHub = Boolean(sc.hubOnFa02);
+        // SW1 at center (320, 145, w=120, h=58)
+        // PC1 top-left (60, 36), PC2 bottom-left (60, 240) or Hub at (185, 250) -> PC2 (40, 220) & PC5 (40, 295)
+        // PC3 top-right (570, 36), PC4 bottom-right (570, 240)
+        let linksSvg = ``;
+        const linkCls = function(port) {
+          if (!anim) return (port === appState.hop.inPort ? `svg-link svg-link-active` : `svg-link`);
+          if (anim.action === `filter` && port === anim.inPort) return `svg-link svg-link-filter`;
+          if (anim.outPorts.includes(port)) return anim.action === `flood` ? `svg-link svg-link-flood` : `svg-link svg-link-active`;
+          if (port === anim.inPort) return `svg-link svg-link-active`;
+          return `svg-link`;
+        };
+
+        linksSvg += `<line x1="190" y1="70" x2="320" y2="155" class="${linkCls(`Fa0/1`)}" />`;
+        if (!hasHub) {
+          linksSvg += `<line x1="190" y1="275" x2="320" y2="188" class="${linkCls(`Fa0/2`)}" />`;
+        } else {
+          linksSvg += `<line x1="250" y1="265" x2="320" y2="188" class="${linkCls(`Fa0/2`)}" />`;
+          linksSvg += `<line x1="145" y1="225" x2="185" y2="260" class="svg-link" />`;
+          linksSvg += `<line x1="145" y1="305" x2="185" y2="275" class="svg-link" />`;
+        }
+        linksSvg += `<line x1="570" y1="70" x2="440" y2="155" class="${linkCls(`Fa0/3`)}" />`;
+        linksSvg += `<line x1="570" y1="275" x2="440" y2="188" class="${linkCls(`Fa0/4`)}" />`;
+
+        const pcClass = function(pcId) {
+          if (pcId === sc.src) return `svg-pc-box is-src`;
+          if (pcId === sc.dst) return `svg-pc-box is-dst`;
+          return `svg-pc-box`;
+        };
+
+        let pcsSvg = ``;
+        // PC1
+        pcsSvg += renderSvgPc(50, 35, `PC1`, PC_INFO.PC1.mac, pcClass(`PC1`));
+        // PC2 / Hub+PC5
+        if (!hasHub) {
+          pcsSvg += renderSvgPc(50, 240, `PC2`, PC_INFO.PC2.mac, pcClass(`PC2`));
+        } else {
+          pcsSvg += renderSvgPc(15, 195, `PC2`, PC_INFO.PC2.mac, pcClass(`PC2`));
+          pcsSvg += renderSvgPc(15, 278, `PC5`, PC_INFO.PC5.mac, pcClass(`PC5`));
+          pcsSvg += `<rect x="180" y="245" width="76" height="36" class="svg-hub-box" />`;
+          pcsSvg += `<text x="218" y="267" text-anchor="middle" class="svg-text-port">HUB (L1)</text>`;
+        }
+        // PC3 & PC4
+        pcsSvg += renderSvgPc(570, 35, `PC3`, PC_INFO.PC3.mac, pcClass(`PC3`));
+        pcsSvg += renderSvgPc(570, 240, `PC4`, PC_INFO.PC4.mac, pcClass(`PC4`));
+
+        const swSvg = `
+          <rect x="315" y="138" width="130" height="66" class="svg-switch-box is-target" />
+          <text x="380" y="166" text-anchor="middle" class="svg-text-title">SW1</text>
+          <text x="380" y="184" text-anchor="middle" class="svg-text-mono">Коммутатор L2</text>
+          <text x="285" y="142" class="svg-text-port">Fa0/1</text>
+          <text x="285" y="208" class="svg-text-port">Fa0/2</text>
+          <text x="448" y="142" class="svg-text-port">Fa0/3</text>
+          <text x="448" y="208" class="svg-text-port">Fa0/4</text>
+        `;
+
+        svg.innerHTML = linksSvg + pcsSvg + swSvg;
+      } else {
+        // Dual switch topology
+        const linkClsDual = function(sw, port) {
+          if (anim && anim.sw === sw) {
+            if (anim.outPorts.includes(port)) return anim.action === `flood` ? `svg-link svg-link-flood` : `svg-link svg-link-active`;
+            if (port === anim.inPort) return `svg-link svg-link-active`;
+          }
+          if (appState.hop.activeSwitch === sw && appState.hop.inPort === port) {
+            return `svg-link svg-link-active`;
+          }
+          return `svg-link`;
+        };
+
+        const uplinkCls = (anim && (anim.outPorts.includes(`Fa0/24`) || anim.inPort === `Fa0/24`))
+          ? (anim.action === `flood` ? `svg-link svg-link-flood` : `svg-link svg-link-active`)
+          : (appState.hop.inPort === `Fa0/24` ? `svg-link svg-link-active` : `svg-link`);
+
+        let lines = ``;
+        lines += `<line x1="165" y1="75" x2="215" y2="148" class="${linkClsDual(`SW1`, `Fa0/1`)}" />`;
+        lines += `<line x1="165" y1="280" x2="215" y2="210" class="${linkClsDual(`SW1`, `Fa0/2`)}" />`;
+        lines += `<line x1="595" y1="75" x2="545" y2="148" class="${linkClsDual(`SW2`, `Fa0/1`)}" />`;
+        lines += `<line x1="595" y1="280" x2="545" y2="210" class="${linkClsDual(`SW2`, `Fa0/2`)}" />`;
+        lines += `<line x1="295" y1="178" x2="465" y2="178" class="${uplinkCls}" />`;
+
+        const pcClass = function(pcId) {
+          if (pcId === sc.src) return `svg-pc-box is-src`;
+          if (pcId === sc.dst) return `svg-pc-box is-dst`;
+          return `svg-pc-box`;
+        };
+
+        let nodes = ``;
+        nodes += renderSvgPc(30, 35, `PC1`, PC_INFO.PC1.mac, pcClass(`PC1`));
+        nodes += renderSvgPc(30, 245, `PC2`, PC_INFO.PC2.mac, pcClass(`PC2`));
+        nodes += renderSvgPc(595, 35, `PC3`, PC_INFO.PC3.mac, pcClass(`PC3`));
+        nodes += renderSvgPc(595, 245, `PC4`, PC_INFO.PC4.mac, pcClass(`PC4`));
+
+        const sw1Cls = `svg-switch-box${appState.hop.activeSwitch === `SW1` ? ` is-target` : ``}`;
+        const sw2Cls = `svg-switch-box${appState.hop.activeSwitch === `SW2` ? ` is-target` : ``}`;
+
+        nodes += `
+          <rect x="180" y="146" width="115" height="64" class="${sw1Cls}" />
+          <text x="237" y="174" text-anchor="middle" class="svg-text-title">SW1</text>
+          <text x="237" y="192" text-anchor="middle" class="svg-text-mono">L2 Switch</text>
+          <text x="195" y="138" class="svg-text-port">Fa0/1</text>
+          <text x="195" y="226" class="svg-text-port">Fa0/2</text>
+          <text x="303" y="170" class="svg-text-port">Fa0/24</text>
+
+          <rect x="465" y="146" width="115" height="64" class="${sw2Cls}" />
+          <text x="522" y="174" text-anchor="middle" class="svg-text-title">SW2</text>
+          <text x="522" y="192" text-anchor="middle" class="svg-text-mono">L2 Switch</text>
+          <text x="530" y="138" class="svg-text-port">Fa0/1</text>
+          <text x="530" y="226" class="svg-text-port">Fa0/2</text>
+          <text x="422" y="170" class="svg-text-port">Fa0/24</text>
+        `;
+
+        svg.innerHTML = lines + nodes;
+      }
+    }
+
+    function renderSvgPc(x, y, name, mac, boxCls) {
+      return `
+        <rect x="${x}" y="${y}" width="135" height="64" class="${boxCls}" />
+        <text x="${x + 12}" y="${y + 24}" class="svg-text-title">${name}</text>
+        <text x="${x + 12}" y="${y + 44}" class="svg-text-mono">${mac}</text>
+      `;
+    }
+
+    /* ============================================================
+       VLAN RENDERING
+       ============================================================ */
+    function renderVlanWorkspace() {
+      const strip = document.getElementById(`vlan-task-strip`);
+      if (strip) {
+        strip.innerHTML = VLAN_TASKS.map(function(t, idx) {
+          const isCurrent = appState.vlanTaskIndex === idx;
+          const isDone = Boolean(appState.solvedVlan[t.id]);
+          const cls = `step-pill${isCurrent ? ` is-current` : ``}${isDone ? ` is-done` : ``}`;
+          return `<button type="button" class="${cls}" onclick="selectVlanTask(${idx})">${escapeHtml(t.shortLabel)}</button>`;
+        }).join(``);
+      }
+
+      const task = VLAN_TASKS[appState.vlanTaskIndex];
+      const titleEl = document.getElementById(`vlan-task-title`);
+      const descEl = document.getElementById(`vlan-task-desc`);
+      const lockEl = document.getElementById(`vlan-ports-lock-note`);
+      if (titleEl) titleEl.textContent = task.title;
+      if (descEl) descEl.textContent = task.desc;
+      if (lockEl) {
+        lockEl.textContent = task.lockedPorts
+          ? `Порты зафиксированы условием этого задания — проанализируйте конфигурацию и выберите получателей Broadcast.`
+          : `Настройте режим каждого порта (access или trunk) и список VLAN.`;
+      }
+
+      renderVlanPortsTable(task.lockedPorts);
+      renderBcastSourceSelect();
+      renderBcastTargets();
+      renderVlanSvg();
+      renderVlanCliPreview();
+    }
+
+    function renderVlanPortsTable(isLocked) {
+      const tbody = document.getElementById(`vlan-ports-tbody`);
+      if (!tbody) return;
+      const cfg = appState.vlanConfig;
+
+      tbody.innerHTML = VLAN_PORT_LIST.map(function(item) {
+        const pCfg = cfg[item.sw][item.port];
+        const disabledAttr = isLocked ? ` disabled` : ``;
+        const modeSelect = `
+          <select class="carbon-select is-mono" onchange="updatePortMode('${item.sw}', '${item.port}', this.value)"${disabledAttr} aria-label="Режим порта ${item.sw} ${item.port}">
+            <option value="access"${pCfg.mode === `access` ? ` selected` : ``}>access</option>
+            <option value="trunk"${pCfg.mode === `trunk` ? ` selected` : ``}>trunk (802.1Q)</option>
+          </select>
+        `;
+
+        let detailControl = ``;
+        if (pCfg.mode === `access`) {
+          detailControl = `
+            <select class="carbon-select is-mono" onchange="updatePortAccessVlan('${item.sw}', '${item.port}', this.value)"${disabledAttr} aria-label="VLAN для ${item.sw} ${item.port}">
+              <option value="1"${pCfg.accessVlan === 1 ? ` selected` : ``}>VLAN 1 (Default)</option>
+              <option value="10"${pCfg.accessVlan === 10 ? ` selected` : ``}>VLAN 10 (Офис)</option>
+              <option value="20"${pCfg.accessVlan === 20 ? ` selected` : ``}>VLAN 20 (Серверы)</option>
+              <option value="30"${pCfg.accessVlan === 30 ? ` selected` : ``}>VLAN 30 (Гости)</option>
+            </select>
+          `;
+        } else {
+          const vids = [1, 10, 20, 30];
+          const boxes = vids.map(function(v) {
+            const checked = pCfg.allowedVlans.includes(v) ? ` checked` : ``;
+            return `<label style="display:inline-flex; align-items:center; gap:4px; margin-right:8px; cursor:pointer; font-family:var(--font-label); font-size:0.75rem;">
+              <input type="checkbox" value="${v}"${checked}${disabledAttr} onchange="toggleTrunkAllowedVlan('${item.sw}', '${item.port}', ${v})">
+              <span>${v}</span>
+            </label>`;
+          }).join(``);
+          detailControl = `<div><span class="mono-label">ALLOWED: </span>${boxes}</div>`;
+        }
+
+        return `<tr>
+          <td class="mono-code"><strong>${item.sw}</strong> · ${item.port}</td>
+          <td>${escapeHtml(item.peer)}</td>
+          <td>${modeSelect}</td>
+          <td>${detailControl}</td>
+        </tr>`;
+      }).join(``);
+    }
+
+    function renderBcastSourceSelect() {
+      const sel = document.getElementById(`select-bcast-src`);
+      if (!sel) return;
+      const pcs = Object.keys(VLAN_PC_MAP);
+      sel.innerHTML = pcs.map(function(pc) {
+        const loc = VLAN_PC_MAP[pc];
+        const pCfg = appState.vlanConfig[loc.sw][loc.port];
+        const vlanLabel = pCfg.mode === `access` ? `VLAN ${pCfg.accessVlan}` : `trunk`;
+        return `<option value="${pc}"${appState.bcastSrc === pc ? ` selected` : ``}>${pc} (${loc.sw}:${loc.port}, ${vlanLabel})</option>`;
+      }).join(``);
+    }
+
+    function renderBcastTargets() {
+      const grid = document.getElementById(`bcast-target-grid`);
+      if (!grid) return;
+      const pcs = Object.keys(VLAN_PC_MAP);
+      grid.innerHTML = pcs.map(function(pc) {
+        const isSrc = pc === appState.bcastSrc;
+        const isChecked = appState.bcastSelection.includes(pc);
+        const cls = `pc-check-label${isSrc ? ` is-source-disabled` : (isChecked ? ` is-checked` : ``)}`;
+        const loc = VLAN_PC_MAP[pc];
+        const pCfg = appState.vlanConfig[loc.sw][loc.port];
+        const tag = pCfg.mode === `access` ? `V${pCfg.accessVlan}` : `T`;
+
+        return `<label class="${cls}">
+          <input type="checkbox" ${isSrc ? `disabled` : ``} ${isChecked ? `checked` : ``} onchange="toggleBcastTarget('${pc}')">
+          <span>${pc}</span>
+          <span class="mono-label" style="margin-left:auto;">${isSrc ? `ИСТОЧНИК` : tag}</span>
+        </label>`;
+      }).join(``);
+    }
+
+    function renderVlanSvg() {
+      const svg = document.getElementById(`svg-vlan`);
+      if (!svg) return;
+      const cfg = appState.vlanConfig;
+      const res = appState.vlanLastResult;
+
+      const pcBoxCls = function(pc) {
+        if (pc === appState.bcastSrc) return `svg-pc-box is-src`;
+        if (res && res.sim.reached.includes(pc)) return `svg-pc-box is-reached`;
+        if (res && res.user.includes(pc) && !res.sim.reached.includes(pc)) return `svg-pc-box is-missed`;
+        return `svg-pc-box`;
+      };
+
+      const pcCoords = {
+        PC1: { x: 24, y: 24 },
+        PC2: { x: 24, y: 152 },
+        PC3: { x: 24, y: 280 },
+        PC4: { x: 600, y: 24 },
+        PC5: { x: 600, y: 152 },
+        PC6: { x: 600, y: 280 }
+      };
+
+      const portCoords = {
+        SW1: { 'Fa0/1': { x: 205, y: 162 }, 'Fa0/2': { x: 205, y: 185 }, 'Fa0/3': { x: 205, y: 208 }, 'Fa0/24': { x: 310, y: 185 } },
+        SW2: { 'Fa0/1': { x: 555, y: 162 }, 'Fa0/2': { x: 555, y: 185 }, 'Fa0/3': { x: 555, y: 208 }, 'Fa0/24': { x: 450, y: 185 } }
+      };
+
+      let lines = ``;
+      Object.keys(VLAN_PC_MAP).forEach(function(pc) {
+        const loc = VLAN_PC_MAP[pc];
+        const p1 = pcCoords[pc];
+        const p2 = portCoords[loc.sw][loc.port];
+        const xStart = loc.sw === `SW1` ? p1.x + 135 : p1.x;
+        const yStart = p1.y + 30;
+        const active = (pc === appState.bcastSrc) || (res && res.sim.reached.includes(pc));
+        lines += `<line x1="${xStart}" y1="${yStart}" x2="${p2.x}" y2="${p2.y}" class="svg-link${active ? ` svg-link-active` : ``}" />`;
+      });
+
+      const sw1Up = cfg.SW1[`Fa0/24`].mode === `trunk`;
+      const sw2Up = cfg.SW2[`Fa0/24`].mode === `trunk`;
+      const upCls = (sw1Up && sw2Up)
+        ? `svg-link-trunk`
+        : (res && res.sim.crossedLink ? `svg-link svg-link-active` : `svg-link`);
+      lines += `<line x1="310" y1="185" x2="450" y2="185" class="${upCls}" />`;
+
+      let nodes = ``;
+      Object.keys(VLAN_PC_MAP).forEach(function(pc) {
+        const loc = VLAN_PC_MAP[pc];
+        const pCfg = cfg[loc.sw][loc.port];
+        const c = pcCoords[pc];
+        const vid = pCfg.mode === `access` ? pCfg.accessVlan : pCfg.nativeVlan;
+        const badgeText = pCfg.mode === `access` ? `VLAN ${vid}` : `Trunk`;
+        nodes += `
+          <rect x="${c.x}" y="${c.y}" width="135" height="60" class="${pcBoxCls(pc)}" />
+          <circle cx="${c.x + 16}" cy="${c.y + 20}" r="5" class="svg-vlan-dot-${vid}" />
+          <text x="${c.x + 28}" y="${c.y + 24}" class="svg-text-title">${pc}</text>
+          <text x="${c.x + 14}" y="${c.y + 44}" class="svg-text-mono">${loc.port} · ${badgeText}</text>
+        `;
+      });
+
+      const sw1Label = sw1Up ? `T:${cfg.SW1[`Fa0/24`].allowedVlans.join(`,`)}` : `A:V${cfg.SW1[`Fa0/24`].accessVlan}`;
+      const sw2Label = sw2Up ? `T:${cfg.SW2[`Fa0/24`].allowedVlans.join(`,`)}` : `A:V${cfg.SW2[`Fa0/24`].accessVlan}`;
+      const tagMid = (res && res.sim.crossedLink && res.sim.linkTagged)
+        ? `<text x="380" y="172" text-anchor="middle" class="svg-text-port">802.1Q VID=${res.sim.originVlan}</text>`
+        : `<text x="380" y="172" text-anchor="middle" class="svg-text-mono">${sw1Up && sw2Up ? `802.1Q Trunk` : `Access Link`}</text>`;
+
+      nodes += `
+        <rect x="205" y="148" width="105" height="74" class="svg-switch-box" />
+        <text x="257" y="182" text-anchor="middle" class="svg-text-title">SW1</text>
+        <text x="257" y="200" text-anchor="middle" class="svg-text-mono">${sw1Label}</text>
+
+        <rect x="450" y="148" width="105" height="74" class="svg-switch-box" />
+        <text x="502" y="182" text-anchor="middle" class="svg-text-title">SW2</text>
+        <text x="502" y="200" text-anchor="middle" class="svg-text-mono">${sw2Label}</text>
+        ${tagMid}
+      `;
+
+      svg.innerHTML = lines + nodes;
+    }
+
+    function renderVlanCliPreview() {
+      const box = document.getElementById(`vlan-cli-preview`);
+      if (!box) return;
+      const lines = [];
+      [`SW1`, `SW2`].forEach(function(sw) {
+        lines.push(`! === ${sw} ===`);
+        Object.keys(appState.vlanConfig[sw]).forEach(function(port) {
+          const pCfg = appState.vlanConfig[sw][port];
+          lines.push(`${sw}(config)# interface ${port}`);
+          if (pCfg.mode === `access`) {
+            lines.push(`${sw}(config-if)# switchport mode access`);
+            lines.push(`${sw}(config-if)# switchport access vlan ${pCfg.accessVlan}`);
+          } else {
+            lines.push(`${sw}(config-if)# switchport mode trunk`);
+            const allowed = pCfg.allowedVlans.length > 0 ? pCfg.allowedVlans.join(`,`) : `none`;
+            lines.push(`${sw}(config-if)# switchport trunk allowed vlan ${allowed}`);
+          }
+        });
+      });
+      box.textContent = lines.join(`\n`);
+    }
+
+    /* ============================================================
+       INITIALIZATION
+       ============================================================ */
+    async function initApp() {
+      await loadState();
+      renderAll();
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, function() {
+      initApp();
+    });
+  </script>
+</body>
+</html>
