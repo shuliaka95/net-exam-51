@@ -41,7 +41,7 @@ function auditDetails(q,mode){
 function theoryText(q,mode){
  const labels={body:'Полный ответ',original:'Оригинал',short:'Кратко'}
  const note=mode==='original'?'Текст из Word без правок. Исправления и дополнения есть в полном ответе.':mode==='body'?(q.corrections.length?'Текст из Word с точечными исправлениями. Сравнение — под ответом.':'Текст полностью совпадает с Word.'):'Сжатая версия для повторения.'
- return '<div class="actions modes">'+Object.entries(labels).map(([k,t])=>`<button class="pill ${mode===k?'on':''}" aria-pressed="${mode===k}" onclick="setTheory(${q.n},'${k}')">${t}</button>`).join('')+'</div><p class="tiny">'+note+'</p>'+q[mode].map(t=>'<p class="reading">'+esc(t)+'</p>').join('')+auditDetails(q,mode)
+ return '<div class="actions modes">'+Object.entries(labels).map(([k,t])=>`<button class="pill ${mode===k?'on':''}" aria-pressed="${mode===k}" onclick="setTheory(${q.n},'${k}')">${t}</button>`).join('')+'</div><p class="tiny">'+note+'</p>'+q[mode].map((t,i)=>'<p class="reading">'+esc(t)+'</p>'+nextToText(q,mode,i)).join('')+auditDetails(q,mode)+photoFoot(q,mode)
 }
 function setTheory(n,mode){
  state.theoryMode=mode;save()

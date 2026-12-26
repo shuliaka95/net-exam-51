@@ -93,3 +93,16 @@ textarea{width:100%;resize:vertical;font:inherit;color:white}.warn{color:#ffb5a2
 #zoom::backdrop{background:#000c}
 #zoom img{display:block;max-height:80dvh;max-width:90vw;object-fit:contain}
 #zoom form{text-align:right;margin-bottom:8px}
+.photoRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 24px}
+.photoRow.count2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.photoRow.count1{grid-template-columns:minmax(0,400px)}
+.photoThumb{padding:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-align:left;display:flex;flex-direction:column;cursor:zoom-in;color:inherit}
+.photoThumb:hover,.photoThumb:focus-visible{border-color:var(--lime)}
+.photoThumb img{width:100%;height:clamp(125px,18vw,200px);object-fit:contain;background:#f8f8fa;display:block}
+.photoThumb b{padding:12px;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+#lessonViewer{background:#1b1d26;border:1px solid #444558;color:#f6f7ff;border-radius:20px;padding:18px;width:min(760px,96vw);max-height:92dvh;overflow:auto;overscroll-behavior:contain}
+#lessonViewer::backdrop{background:#06070bdd}
+.viewPhoto{width:100%;height:min(45dvh,470px);object-fit:contain;background:#fafafa;border-radius:12px;margin-top:12px}
+#lessonViewer p{color:#d8d8e2;margin:8px 0 16px}
+#lessonViewer .tiny{color:var(--sub)}
+@media(max-width:600px){.photoRow{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}.photoRow.count3 .photoThumb:last-child{grid-column:span 2}.photoThumb b{font-size:13px;padding:9px}.photoThumb img{height:124px}.count3 .photoThumb:last-child img,.count1 .photoThumb img{height:165px}#lessonViewer{padding:12px}.viewPhoto{height:34dvh}}
