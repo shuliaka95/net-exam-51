@@ -61,3 +61,6 @@ textarea{width:100%;resize:vertical;font:inherit;color:white}.warn{color:#ffb5a2
 #pile{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}.chip{font-size:14px}.chip b{color:#c6aeff}.pc{min-width:88px}.v10{color:#b6fa70}.v20{color:#ffc57f}.v30{color:#83daff}.sw{left:23%;top:50%;width:71px;background:#42366b}.sw.other{left:77%}.pulse{animation:pulse 1.2s 2;outline:3px solid #fff}
 @keyframes pulse{50%{box-shadow:0 0 32px #baff70;background:#0b2412}}
 @media(max-width:500px){.arc{margin-top:20px}.arc .btn{font-size:14px;padding:12px}.arc .actions{gap:7px}.race{min-height:220px}.arc p{margin-bottom:12px}.arc #trunk button{font-size:13px}.arc .mat{border-radius:12px}}
+.modes{margin:22px 0 8px;gap:6px}
+.reading{font-size:18px;line-height:1.8;color:#d8d8e2;overflow-wrap:anywhere}
+@media(max-width:600px){.reading{font-size:17px}.modes .pill{font-size:13px;padding:10px 8px;flex:auto}}

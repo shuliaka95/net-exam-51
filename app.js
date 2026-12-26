@@ -25,15 +25,24 @@ function home(){return `<section class="hero"><div><small class="tag">ПОДГО
 <div class="row"><h2>Теория <em>51</em></h2><a href="#learn">Все вопросы ${ic('arrow-right')}</a></div><div class="topics">${sections.map((s,i)=>`<a href="#topic/${i}"><strong>${num(i+1)}</strong>${s}${ic('chevron-right')}</a>`).join('')}</div>
 <div class="panel"><h2>Готов к зачёту?</h2><p>Попробуй ответить вслух на 27 обязательных вопросов. Затем проверь остальные 24 и реши задачи на маски, MAC-адреса и выбор маршрута. Пройди три варианта зачёта, чтобы проверить все темы.</p>${btn('exam','Итоговый зачёт')}</div>`}
 const filters={all:'Все',must:'★ Обязательные',fix:'С уточнениями',left:'Не изучены',errors:'Мои ошибки'}
-function learn(){return `<h2>Теория</h2><p>51 вопрос с обновлёнными ответами и мини-опросами. Звёздочкой отмечены 27 обязательных.</p><div class="search"><input aria-label="Поиск по ответам" type="search" placeholder="Номер, тема или протокол"><select aria-label="Раздел"><option value="-1">Все разделы</option>${sections.map((s,i)=>'<option value="'+i+'">'+s+'</option>').join('')}</select></div><div class="actions">${Object.entries(filters).map(([v,s])=>'<button class="pill" data-v="'+v+'" onclick="filter=this.dataset.v;list()">'+s+'</button>').join('')}</div><div id="list"></div>`}
+function learn(){return `<h2>Теория</h2><p>51 вопрос из конспекта по лекциям и методичкам. После каждого ответа — мини-опрос. Звёздочкой отмечены 27 обязательных.</p><div class="search"><input aria-label="Поиск по ответам" type="search" placeholder="Номер, тема или протокол"><select aria-label="Раздел"><option value="-1">Все разделы</option>${sections.map((s,i)=>'<option value="'+i+'">'+s+'</option>').join('')}</select></div><div class="actions">${Object.entries(filters).map(([v,s])=>'<button class="pill" data-v="'+v+'" onclick="filter=this.dataset.v;list()">'+s+'</button>').join('')}</div><div id="list"></div>`}
 function list(){document.querySelectorAll('.pill').forEach(e=>e.classList.toggle('on',filter===e.dataset.v))
-let qs=data.filter(q=>(section<0||section==q.section)&&({all:true,must:q.must,fix:notes.includes(q.n),left:!state.read.includes(q.n),errors:state.scores[q.n]===false}[filter])&&(/^№?\s*\d+$/.test(term)?q.n==term.replace('№','').trim():[q.title,...q.body,...q.test].join(' ').toLowerCase().includes(term.toLowerCase())))
+let qs=data.filter(q=>(section<0||section==q.section)&&({all:true,must:q.must,fix:notes.includes(q.n),left:!state.read.includes(q.n),errors:state.scores[q.n]===false}[filter])&&(/^№?\s*\d+$/.test(term)?q.n==term.replace('№','').trim():[q.title,...q.body,...q.original,...q.short,...q.test].join(' ').toLowerCase().includes(term.toLowerCase())))
 $('#list').innerHTML='<p>Найдено '+qs.length+' из 51</p>'+qs.map(q=>`<a class="item" href="#q/${q.n}"><strong>${num(q.n)}</strong><div><small>${sections[q.section]} ${q.must?' <span>★</span>':''}${state.mini?.[q.n]?.every(Boolean)?' · ✓ 3/3':''} ${state.read.includes(q.n)?' · Изучено':''} ${state.scores[q.n]===false?' · Повторить':''}</small>${esc(q.title)}</div>${ic('chevron-right')}</a>`).join('')+'<button class="pill" onclick="resetSearch();render()">Сбросить фильтры</button>';lucide.createIcons()}
 function resetSearch(){term='';section=-1;filter='all'}
 function explain(q){let r=q.ref;return '<p>'+esc(q.test[4])+'</p>'+(r?'<a class="ref" target="_blank" rel="noopener" href="'+(typeof r==='number'?'https://www.rfc-editor.org/rfc/rfc'+r+'.html':r)+'">'+(typeof r==='number'?'RFC '+r:q.n===6?'Fluke Networks':'Cisco')+' ↗</a>':'')}
+function theoryText(q,mode){
+ const labels={body:'Полный ответ',original:'Оригинал',short:'Кратко'}
+ const note=mode==='original'?'Текст из Word без правок. Исправления и дополнения есть в полном ответе.':mode==='body'?'По конспекту из Word с уточнениями и дополнениями.':'Сжатая версия для повторения.'
+ return '<div class="actions modes">'+Object.entries(labels).map(([k,t])=>`<button class="pill ${mode===k?'on':''}" aria-pressed="${mode===k}" onclick="setTheory(${q.n},'${k}')">${t}</button>`).join('')+'</div><p class="tiny">'+note+'</p>'+q[mode].map(t=>'<p class="reading">'+esc(t)+'</p>').join('')
+}
+function setTheory(n,mode){
+ state.theoryMode=mode;save()
+ $('#reading').innerHTML=theoryText(data[n-1],mode)
+}
 function lesson(n){let q=data[n-1];state.last=n;save();let ids=games.flatMap((g,i)=>g[2].includes(n)?[i]:[])
 return `<article><a class="back" href="#learn">← К списку вопросов</a><small>ВОПРОС ${num(n)} / 51　 ${q.must?'<span>★ ОБЯЗАТЕЛЬНЫЙ</span>':''}</small><h2>${esc(q.title)}</h2>
-${q.body.map(t=>'<p>'+esc(t)+'</p>').join('')}
+<div id="reading">${theoryText(q,state.theoryMode||'body')}</div>
 ${q.pic?'<figure><a href="'+q.pic+'" target="_blank"><img src="'+q.pic+'" alt="'+q.alt+'"></a><figcaption>'+q.alt+' · Нажми, чтобы увеличить</figcaption></figure>':''}
 
 ${n===2?atlas():''}
