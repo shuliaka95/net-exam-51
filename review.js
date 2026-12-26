@@ -51,6 +51,45 @@ const alternate={
 43:['Все участники равноправны, P2P','Плюс в масштабируемости и отсутствии центрального сервера','Риск потери контроля над безопасностью и копиями данных'],
 44:['HTTP/2 поверх TCP','HTTP/3 поверх QUIC на UDP','Когда один поток ждёт повтор, другие не блокируются']
 }
+const brief={
+ 2:['Физически звезда','Логически шина','Сигнал всем остальным'],
+ 10:['Питание по PoE','PoE-свитч','PoE-инжектор'],
+ 15:['MAC источника и входной порт','Только в VLAN 10','Кроме входного'],
+ 34:['Сначала Init','Затем 2-Way','Full только с DR и BDR'],
+ 47:['Корневой DNS','Сервер .org','Авторитетный DNS, запись A'],
+ 4:['Сегмент','Пакет','Кадр'],
+ 17:['Меньший MAC','Минимальный cost до корня'],
+ 26:['/16, самый длинный префикс','TTL − 1'],
+ 35:['TCP 179','Петля по AS_PATH'],
+ 38:['SYN+ACK','ACK 121 и 701'],
+ 46:['FTPS через TLS','SFTP через SSH, TCP 22'],
+ 14:['CSMA/CD обнаруживает коллизии','CSMA/CA предотвращает коллизии'],
+ 27:['OSPF через два канала, cost 5','RIP напрямую, меньше хопов'],
+ 40:['GBN повторит 3','SR повторит 1, остальные в буфере'],
+ 43:['P2P','Общая нагрузка делится','Зависимость от доступности пиров'],
+ 44:['HTTP/2 — TCP','HTTP/3 — QUIC по UDP','Потоки независимы'],
+ 42:['SMTP 587','Запись MX','SMTP 25']
+}
+function hubReview(raw,r){
+ const s=raw.toLowerCase().replaceAll('ё','е').replace(/\s+/g,' ')
+ const clues=['Физическая топология — звезда','Логическая топология — шина','Хаб повторяет сигнал на всех портах, кроме входного']
+ const pair=/(звезд|шин)[а-я]*\s*[,;→/—–-]+\s*(звезд|шин)/.exec(s)
+ const physical=/(?:физ(?:ическ[а-я]*)?\.?|кабели)\s*(?:топология\s*)?[-—–:= ]*(?:это )?(звезд|шин)/.exec(s)?.[1]
+ const logical=/лог(?:ическ[а-я]*)?\.?\s*(?:топология\s*)?[-—–:= ]*(?:это |получается |общая )*(звезд|шин)/.exec(s)?.[1]
+ const p=physical||(!logical&&pair?.[1]),l=logical||(!physical&&pair?.[2])
+ const names=r.found||[]
+ const matches=i=>names.includes(criteria[2][i])||names.includes(clues[i])
+ const wrong=/(?:выбирает|фильтрует|находит) (?:адресата |порт )?по mac|только (?:на |в )?(?:один|нужн|порт получател)|только получателю|не (?:повторя|рассыла|дублиру)/.test(s)
+ const action=/повтор|копир|реплиц|рассыл|разда|дублир|ретрансл|переда|транслир|отправ|шл[ею]т|раскиды|веща|распростран/.test(s)
+ const destinations=/остальн|други|все[хм]?\b|всем|кажд|кроме вход|за исключен|на все/.test(s)
+ const accept=[p?p==='звезд':/звезд|star|лучами|сходят/.test(s)&&matches(0),
+ l?l==='шин':/шин|общ[а-я]+ (?:сред|канал|сегмент)|bus/.test(s)&&matches(1),
+ !wrong&&((destinations&&(action||/сигнал|кадр|пакет|бит/.test(s)))||(matches(2)&&/повторител|ретрансл|веща|копии|дублир/.test(s)))]
+ const swapped=p==='шин'||l==='звезд'||/физич[^,;]{0,20}не звезда|логич[^,;]{0,20}не шина/.test(s)
+ const issue=swapped?'Проверь, где речь о расположении кабелей, а где — о распространении сигнала.':wrong?'Хаб не выбирает адресата по MAC. Это умеет коммутатор.':''
+ const found=clues.filter((_,i)=>accept[i]),missing=clues.filter((_,i)=>!accept[i])
+ return {ai:true,found,missing,issue,ok:!issue&&!missing.length,summary:!issue&&accept[0]&&accept[1]&&!accept[2]?'Обе топологии названы верно. Осталось объяснить работу хаба.':''}
+}
 const numeric={21:[96,127,30],39:[600,800],31:[180,16,120],8:[2.4,5,6]}
 function numbersOnly(n,s){
  let cleaned=s.toLowerCase().replace(/wi[- ]?fi *6e?/gi,'').replace(/(?:\d+\.){3}(\d+)/g,' $1 ').replace(/2,4/g,'2.4')
@@ -78,12 +117,12 @@ function embed(texts,onprogress){
 function similarity(a,b){return a.reduce((s,x,i)=>s+x*b[i],0)}
 async function meaning(q,raw,progress){
  const n=q.ids[0],ideas=criteria[n]
- const parts=raw.split(/[;!?\n]|\.\s+|,\s+(?=[а-яА-Я])/).map(x=>x.trim()).filter(x=>x.length>6)
+ const parts=raw.split(/[;!?→\n]|\.\s+|,\s+(?!\d)|\s+->\s+/).map(x=>x.trim()).filter(x=>x.length>=3)
  const inputs=[raw,...parts].slice(0,12)
- const vectors=await embed([...inputs,q.sample,...ideas,...(alternate[n]||[])],progress)
+ const vectors=await embed([...inputs,q.sample,...ideas,...brief[n],...(alternate[n]||[])],progress)
  const refs=vectors.slice(inputs.length+1),user=vectors.slice(0,inputs.length)
  const whole=similarity(user[0],vectors[inputs.length])
- const scores=ideas.map((_,i)=>Math.max(...user.map(w=>Math.max(similarity(refs[i],w),refs[i+ideas.length]?similarity(refs[i+ideas.length],w):0))))
+ const scores=ideas.map((_,i)=>Math.max(...user.flatMap(w=>refs.filter((_,j)=>j%ideas.length===i).map(v=>similarity(v,w)))))
  const missing=[],found=[]
  ideas.forEach((idea,i)=>((scores[i]>=.52||whole>.69&&scores[i]>.43||whole>.88&&scores[i]>.33||whole>.97)?found:missing).push(idea))
  let issue=''
@@ -95,7 +134,8 @@ async function meaning(q,raw,progress){
  let nums=(s.match(/\d+/g)||[]).map(Number),pos=-1
  for(let value of values[n]){pos=nums.indexOf(value,pos+1);if(pos<0){issue='Проверь, что указано значение '+value+' в нужном месте ответа.';break}}
  }
- if(whole<.47&&!issue)issue='Смысл ответа пока трудно сопоставить с образцом. Попробуй дать связное объяснение.'
+ if(n===2)return hubReview(raw,{found})
+ if(whole<.32&&!issue&&scores.every(x=>x<.65))issue='Ответ трудно сопоставить с заданием. Сверь его с примером ниже.'
  return {found,missing,issue,ok:!issue&&!missing.length,ai:true}
 }
 async function runReview(){

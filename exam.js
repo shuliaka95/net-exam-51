@@ -28,7 +28,7 @@ function paper(v){
  return a.flatMap((x,i)=>b[i]?[x,b[i]]:[x])
 }
 let versionNo,items,answers,orders,at,examDone
-function examMenu(){return '<article><h2>Итоговый зачёт</h2><p>Три варианта охватывают все 51 вопрос. В каждом 8 заданий с выбором и 7 письменных. Разбор станет доступен после сдачи. Черновики сохраняются на этом устройстве.</p><aside>После сдачи можно бесплатно включить смысловую проверку MiniLM. При первом запуске загрузится около 145 МБ. Ответы остаются на устройстве. Задания на числа проверяются сразу.</aside>'+versions.map((v,i)=>'<div class="panel"><h3>Вариант '+(i+1)+'</h3><div class="actions">'+btn('exam/'+i,state.papers?.[i]?.done?'Разбор · '+state.papers[i].score+' из 15 зачтено':state.papers?.[i]?'Продолжить':'Начать')+'</div></div>').join('')+'</article>'}
+function examMenu(){return '<article><h2>Итоговый зачёт</h2><p>Три варианта охватывают все 51 вопрос. В каждом 8 заданий с выбором и 7 письменных. Разбор станет доступен после сдачи. Черновики сохраняются на этом устройстве.</p><aside>После сдачи можно бесплатно включить смысловую проверку MiniLM. При первом запуске загрузится около 145 МБ. Ответы остаются на устройстве. Задания на числа проверяются сразу.</aside>'+versions.map((v,i)=>'<div class="panel"><h3>Вариант '+(i+1)+'</h3><div class="actions">'+btn('exam/'+i,state.papers?.[i]?.done?'Разбор · '+pointsText(state.papers[i].score)+' из 15':state.papers?.[i]?'Продолжить':'Начать')+'</div></div>').join('')+'</article>'}
 function openExam(i,again=false){
  versionNo=i;items=paper(i);state.papers??={}
  if(again)delete state.papers[i]
@@ -39,13 +39,20 @@ function storePaper(score){state.papers[versionNo]={reviews:state.papers[version
 function examPage(){
  if(examDone)return report()
  let q=items[at]
- $('#paper').innerHTML='<a href="#exam" class="back">← Варианты</a><small>ВАРИАНТ '+(versionNo+1)+'　 •　 '+(at+1)+' / 15</small><div class="numbers">'+items.map((_,i)=>'<button aria-label="Задание '+(i+1)+'" class="'+(i===at?'now':answers[i]!==''?'filled':'')+'" onclick="goItem('+i+')">'+(i+1)+'</button>').join('')+'</div><h3>'+esc(q.title)+'</h3><p>'+(q.choices?'Выбери один ответ':'Ответь своими словами. Включи ключевые термины.')+'</p>'+(q.choices?orders[at].map(i=>'<button class="choice '+(answers[at]===i?'picked':'')+'" onclick="answers[at]='+i+';storePaper();examPage()">'+esc(q.choices[i])+'</button>').join(''):'<textarea aria-label="Письменный ответ" maxlength="1600" rows="6" placeholder="Твой ответ…" oninput="answers[at]=this.value;storePaper()">'+esc(answers[at])+'</textarea>')+'<div class="actions end"><button class="btn secondary" onclick="goItem('+Math.max(0,at-1)+')">Назад</button>'+(at<14?'<button class="btn primary" onclick="goItem('+(at+1)+')">Дальше →</button>':'<button class="btn primary" onclick="submitExam()">Сдать вариант</button>')+'</div><p id="missing"></p>'
+ $('#paper').innerHTML='<a href="#exam" class="back">← Варианты</a><small>ВАРИАНТ '+(versionNo+1)+'　 •　 '+(at+1)+' / 15</small><div class="numbers">'+items.map((_,i)=>'<button aria-label="Задание '+(i+1)+'" class="'+(i===at?'now':answers[i]!==''?'filled':'')+'" onclick="goItem('+i+')">'+(i+1)+'</button>').join('')+'</div><h3>'+esc(q.title)+'</h3><p>'+(q.choices?'Выбери один ответ':'Можно кратко, своими словами. Ответь на каждую часть вопроса.')+'</p>'+(q.choices?orders[at].map(i=>'<button class="choice '+(answers[at]===i?'picked':'')+'" onclick="answers[at]='+i+';storePaper();examPage()">'+esc(q.choices[i])+'</button>').join(''):'<textarea aria-label="Письменный ответ" maxlength="1600" rows="6" placeholder="Твой ответ…" oninput="answers[at]=this.value;storePaper()">'+esc(answers[at])+'</textarea>')+'<div class="actions end"><button class="btn secondary" onclick="goItem('+Math.max(0,at-1)+')">Назад</button>'+(at<14?'<button class="btn primary" onclick="goItem('+(at+1)+')">Дальше →</button>':'<button class="btn primary" onclick="submitExam()">Сдать вариант</button>')+'</div><p id="missing"></p>'
 }
 function goItem(i){at=i;storePaper();examPage();scrollTo(0,0)}
 function submitExam(){
  let empty=answers.flatMap((a,i)=>String(a).trim()===''?[i+1]:[])
  if(empty.length){$('#missing').innerHTML='Остались пустые задания № '+empty.join(', ')+'. <button class="pill" onclick="goItem('+(empty[0]-1)+')">Вернуться</button> <button class="pill" onclick="report()">Сдать с пропусками</button>';return}
  report()
+}
+function pointsText(x){return Number(x.toFixed(2)).toLocaleString('ru-RU')}
+function credit(r){
+ if(!r)return 0
+ if(r.ok)return 1
+ if(!r.ai||r.issue||!r.found?.length||!r.missing?.length)return 0
+ return r.found.length/(r.found.length+r.missing.length)
 }
 function report(){
  examDone=true;let score=0,choiceScore=0,pending=0
@@ -54,19 +61,23 @@ function report(){
  let a=answers[i],n=q.ids[0],blank=String(a).trim()===''
  let r=q.choices?{ok:a===0}:blank?{ok:false}:numeric[n]?numbersOnly(n,a):reviews[i]
  if(!r)pending++
- if(r?.ok){score++;if(q.choices)choiceScore++}
- const label=blank?'ПРОПУСК':!r?'ЖДЁТ ПРОВЕРКИ':r.ok?r.ai?'ПО СМЫСЛУ БЛИЗКО':'ВЕРНО':'СТОИТ УТОЧНИТЬ'
+ if(n===2&&r?.ai)r=hubReview(a,r)
+ let pts=credit(r)
+ score+=pts
+ if(r?.ok&&q.choices)choiceScore++
+ const label=blank?'ПРОПУСК':!r?'ЖДЁТ ПРОВЕРКИ':r.ok?'ВЕРНО':pts>0?'ЧАСТИЧНО ВЕРНО · '+r.found.length+' ИЗ '+(r.found.length+r.missing.length)+' · +'+pointsText(pts):'СТОИТ УТОЧНИТЬ'
  return '<section class="panel"><small>'+(i+1)+' / 15 · '+label+'</small><h3>'+esc(q.title)+'</h3><p>Твой ответ — '+esc((q.choices?q.choices[a]:a)||'пропуск')+'</p>'+
- (r?.found?.length?'<b>Что удалось передать</b><ul>'+r.found.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
- (r?.missing?.length?'<b class="warn">Какие мысли стоит раскрыть яснее</b><ul>'+r.missing.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
+ (r?.summary?'<p style="color:var(--lime)">'+esc(r.summary)+'</p>':'')+
+ (r?.found?.length&&!r.summary&&!r.issue?'<b>Что удалось передать</b><ul>'+r.found.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
+ (r?.missing?.length?'<b class="warn">Что добавить к ответу</b><ul>'+r.missing.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
  (r?.issue?'<p class="warn">'+esc(r.issue)+'</p>':'')+
  '<aside><b>'+(q.choices?esc(q.choices[0]):'Как ответить на зачёте')+'</b><p>'+esc(q.sample)+'</p></aside>'+
- (!q.choices?'<p>'+tips[n]+'</p><button class="pill" onclick="revise('+i+',this)">Улучшить ответ</button>':'')+'<div class="chips">'+chips(q.ids)+'</div></section>'
+ (!q.choices?(!r?.ok&&!r?.summary?'<p>'+tips[n]+'</p>':'')+'<button class="pill" onclick="revise('+i+',this)">Улучшить ответ</button>':'')+'<div class="chips">'+chips(q.ids)+'</div></section>'
  }).join('')
  storePaper(score)
- $('#paper').innerHTML='<a class="back" href="#exam">← К вариантам</a><h2>Вариант '+(versionNo+1)+' · '+score+' / '+(15-pending)+'</h2><p>Верных ответов с выбором — '+choiceScore+' из 8. Зачтено письменных — '+(score-choiceScore)+' из '+(7-pending)+'. '+(pending?'Ожидают смысловой проверки — '+pending+'. Они пока не входят в оценку.':'')+'</p>'+
+ $('#paper').innerHTML='<a class="back" href="#exam">← К вариантам</a><h2>Вариант '+(versionNo+1)+' · '+pointsText(score)+' / '+(15-pending)+'</h2><p>Верных ответов с выбором — '+choiceScore+' из 8. Баллы за письменные ответы — '+pointsText(score-choiceScore)+' из '+(7-pending)+'. '+(pending?'Ожидают смысловой проверки — '+pending+'. Они пока не входят в оценку.':'')+'</p>'+
  (pending?`<aside><b>Смысловая проверка · MiniLM</b><p>Бесплатно, без регистрации. При первом запуске браузер загрузит модель с Hugging Face и файлы для её работы (около 145 МБ). Ответы останутся на этом устройстве.</p><button id="aiStart" class="btn primary" onclick="runReview()">Проверить нейросетью</button> <button id="cancelReview" class="pill" hidden onclick="stopReview();report()">Отменить</button><p role="status" id="aiStatus"></p></aside>`:'')+
- '<p>Оценка ориентировочная. Модель сравнивает смысл с опорными тезисами и может не заметить отрицание или перепутанные роли. Числа и порядок в расчётах проверяются отдельно. Образцы и советы составлены заранее.</p><button class="pill" onclick="if(confirm(\'Заменить ответы этого варианта новой попыткой?\')){stopReview();openExam(versionNo,true);storePaper();examPage()}">Пройти заново</button>'+html
+ '<p>В письменных ответах каждый раскрытый тезис даёт долю балла. При противоречии или ошибке в расчёте балл не начисляется. Оценка ориентировочная. Модель сравнивает смысл с опорными тезисами и может не заметить отрицание или перепутанные роли. Числа и порядок в расчётах проверяются отдельно. Образцы и советы составлены заранее.</p><button class="pill" onclick="if(confirm(\'Заменить ответы этого варианта новой попыткой?\')){stopReview();openExam(versionNo,true);storePaper();examPage()}">Пройти заново</button>'+html
  scrollTo(0,0)
 }
 
